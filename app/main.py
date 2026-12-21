@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -29,6 +30,10 @@ logger = logging.getLogger(__name__)
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
+
+# Pastikan MIME aset modern konsisten di runtime minimal (mis. serverless Vercel).
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("font/woff2", ".woff2")
 
 CSP_POLICY = (
     "default-src 'self'; "

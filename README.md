@@ -4,6 +4,10 @@ Sistem pemesanan dan pelacakan suku cadang helm Arai dengan estimasi kedatangan 
 
 > **Proyek kuliah UAS AI dalam Bisnis** — bukan situs resmi Arai dan tidak berafiliasi dengan Arai Helmet Ltd. Seluruh data pada sistem adalah data dummy/sintetis. ETA adalah perkiraan statistik, bukan jaminan waktu tiba.
 
+**Demo online:** https://arai-parttrack.vercel.app  
+**Repositori:** https://github.com/libertoodh/Arai-PartTrack  
+Catatan deployment Vercel: database SQLite dan artefak model disimpan sementara di `/tmp` (ephemeral), sehingga data demo dapat di-seed ulang otomatis saat instance dingin dimulai.
+
 ## Fitur (F01–F10)
 
 | ID | Fitur | Ringkasan |
