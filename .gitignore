@@ -1,0 +1,33 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Test / tooling
+.pytest_cache/
+.coverage
+htmlcov/
+tests/_tmp/
+screenshots/
+*.log
+
+# Runtime data & model artifacts
+data/*.db
+data/*.db-*
+data/*.sqlite*
+app/ml/artifacts/*
+!app/ml/artifacts/.gitkeep
+!app/ml/artifacts/README.md
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
