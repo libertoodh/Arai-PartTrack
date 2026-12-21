@@ -275,3 +275,7 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
+
+# Pastikan database & model siap juga saat runtime serverless (mis. Vercel) yang
+# mungkin tidak menjalankan event lifespan ASGI. Idempoten dan aman dipanggil ulang.
+ensure_ready_for_app()
