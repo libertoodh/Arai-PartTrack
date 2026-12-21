@@ -1,0 +1,165 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, status_badge, status_donut %}
+{% block title %}Dashboard Dealer · {{ app_name }}{% endblock %}
+{% block content %}
+{% set total_orders = orders|length %}
+{% set tones = {"Diterima": "diterima", "Diproses": "diproses", "Dikirim": "dikirim", "Tiba": "tiba", "Dibatalkan": "dibatalkan"} %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Dashboard dealer <span class="eyebrow__sep">/</span> {{ current_user.dealer.nama if current_user.dealer else "Dealer" }}</p>
+    <h1 class="page-title">Selamat datang, {{ current_user.nama.split()[0] }}.</h1>
+    <p class="page-lead">{{ today_label }} · Ringkasan pesanan, back-order, dan notifikasi dealer Anda.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/katalog">{{ icon('box', 18) }} Katalog Part</a>
+    <a class="btn btn--primary" href="/pesanan/baru">{{ icon('plus', 18) }} Buat Pesanan</a>
+  </div>
+</header>
+
+<section class="kpi-grid kpi-grid--five" aria-label="Ringkasan pesanan">
+  <a class="kpi-card kpi-card--feature" href="/pesanan">
+    <span class="kpi-card__top"><span class="kpi-card__label">Pesanan aktif</span><span class="kpi-card__icon">{{ icon('clipboard', 20) }}</span></span>
+    <span class="kpi-card__value">{{ active_count }}</span>
+    <span class="kpi-card__hint">Diterima, Diproses, atau Dikirim</span>
+  </a>
+  <a class="kpi-card" href="/pesanan">
+    <span class="kpi-card__top"><span class="kpi-card__label">Back-order aktif</span><span class="kpi-card__icon">{{ icon('clock', 20) }}</span></span>
+    <span class="kpi-card__value">{{ backorder_count }}</span>
+    <span class="kpi-card__hint">Stok kurang, menunggu pasokan</span>
+  </a>
+  <a class="kpi-card" href="/pesanan">
+    <span class="kpi-card__top"><span class="kpi-card__label">Tiba minggu ini</span><span class="kpi-card__icon">{{ icon('truck', 20) }}</span></span>
+    <span class="kpi-card__value">{{ arrivals_this_week }}</span>
+    <span class="kpi-card__hint">ETA minggu berjalan + sudah tiba</span>
+  </a>
+  <a class="kpi-card {{ 'kpi-card--attention' if unread_notifications > 0 }}" href="/notifikasi">
+    <span class="kpi-card__top"><span class="kpi-card__label">Notifikasi belum dibaca</span><span class="kpi-card__icon">{{ icon('bell', 20) }}</span></span>
+    <span class="kpi-card__value">{{ unread_notifications }}</span>
+    <span class="kpi-card__hint">{{ "Perlu dibaca" if unread_notifications > 0 else "Semua sudah dibaca" }}</span>
+  </a>
+  <a class="kpi-card {{ 'kpi-card--attention' if stale_count > 0 }}" href="/pesanan">
+    <span class="kpi-card__top"><span class="kpi-card__label">Perlu tindak lanjut</span><span class="kpi-card__icon">{{ icon('alert', 20) }}</span></span>
+    <span class="kpi-card__value">{{ stale_count }}</span>
+    <span class="kpi-card__hint">Aktif tanpa pembaruan &gt; 7 hari</span>
+  </a>
+</section>
+
+<div class="dash-grid">
+  <section class="panel panel--flush dash-orders" aria-labelledby="recent-orders-title">
+    <div class="panel__head panel__head--padded">
+      <div>
+        <p class="eyebrow">Pesanan terbaru</p>
+        <h2 class="panel__title" id="recent-orders-title">Aktivitas pesanan</h2>
+      </div>
+      <a class="link-arrow" href="/pesanan">Semua pesanan {{ icon('arrow-right', 16) }}</a>
+    </div>
+    {% if recent_orders %}
+    <div class="table-wrap">
+      <table class="table table--dash table--stack">
+        <thead>
+          <tr>
+            <th scope="col">Kode lacak</th>
+            <th scope="col">Part</th>
+            <th scope="col">Status</th>
+            <th scope="col">ETA tiba</th>
+            <th scope="col"><span class="sr-only">Aksi</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td data-label="Kode lacak">
+              <a class="mono-link" href="/pesanan/{{ order.id }}">{{ order.kode_lacak }}</a>
+              <span class="cell-sub">Dipesan {{ order.tgl_pesan|waktu_relatif }}</span>
+            </td>
+            <td data-label="Part">
+              {% if order.part %}
+              <span class="cell-strong">{{ order.part.nama }}</span>
+              <span class="cell-sub">{{ order.part.model_helm }} · {{ order.qty_total }} unit</span>
+              {% else %}—{% endif %}
+            </td>
+            <td data-label="Status">{{ status_badge(order.status) }}</td>
+            <td data-label="ETA tiba">
+              <span class="num">{{ order.eta_tanggal|tanggal }}</span>
+              <span class="cell-sub">{{ order.eta_hari }} hari{% if order.is_backorder %} · back-order{% endif %}</span>
+            </td>
+            <td class="cell-action" data-label="Aksi"><a class="icon-btn" href="/pesanan/{{ order.id }}" aria-label="Lihat detail pesanan {{ order.kode_lacak }}">{{ icon('chevron-right', 18) }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-state__icon">{{ icon('clipboard', 28) }}</span>
+      <h3 class="empty-state__title">Belum ada pesanan</h3>
+      <p class="empty-state__text">Mulai dengan melihat katalog part atau langsung buat pesanan pertama Anda.</p>
+      <a class="btn btn--primary" href="/pesanan/baru">{{ icon('plus', 18) }} Buat Pesanan Pertama</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="dash-side">
+    <section class="panel status-panel" aria-labelledby="status-dist-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Distribusi</p>
+          <h2 class="panel__title" id="status-dist-title">Status pesanan</h2>
+        </div>
+        <span class="mono-label">{{ total_orders }} total</span>
+      </div>
+      {% if total_orders %}
+      <div class="status-chart">
+        {{ status_donut(status_counts, total_orders, 140) }}
+        <ul class="donut-legend" role="list" aria-label="Rincian jumlah pesanan per status">
+          {% for name in ["Diterima", "Diproses", "Dikirim", "Tiba", "Dibatalkan"] %}
+          {% set count = status_counts.get(name, 0) %}
+          <li class="donut-legend__row">
+            <span class="donut-legend__dot donut-legend__dot--{{ tones[name] }}" aria-hidden="true"></span>
+            <span class="donut-legend__label">{{ name }}</span>
+            <span class="donut-legend__count num">{{ count }}</span>
+            <span class="donut-legend__pct num">{{ ((count / total_orders * 100) | round(0))|int }}%</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% else %}
+      <div class="empty-state empty-state--compact">
+        <span class="empty-state__icon">{{ icon('chart', 26) }}</span>
+        <h3 class="empty-state__title">Belum ada data status</h3>
+        <p class="empty-state__text">Grafik distribusi muncul setelah pesanan pertama dibuat.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="recent-notif-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Notifikasi</p>
+          <h2 class="panel__title" id="recent-notif-title">Pembaruan terbaru</h2>
+        </div>
+        <a class="link-arrow" href="/notifikasi">Semua {{ icon('arrow-right', 16) }}</a>
+      </div>
+      {% if recent_notifications %}
+      <ul class="notif-mini" role="list">
+        {% for n in recent_notifications %}
+        <li class="notif-mini__item {{ 'is-unread' if not n.dibaca }}">
+          <span class="notif-mini__dot" aria-hidden="true"></span>
+          <div class="notif-mini__body">
+            <p class="notif-mini__msg">{{ n.pesan }}</p>
+            <p class="notif-mini__meta"><span>{{ "Belum dibaca" if not n.dibaca else "Sudah dibaca" }}</span> · <time datetime="{{ n.waktu|iso_waktu }}">{{ n.waktu|waktu_relatif }}</time></p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state empty-state--compact">
+        <span class="empty-state__icon">{{ icon('bell', 26) }}</span>
+        <h3 class="empty-state__title">Belum ada notifikasi</h3>
+        <p class="empty-state__text">Pembaruan status atau ETA pesanan Anda akan muncul di sini.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

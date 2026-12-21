@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import flash_list, icon %}
+{% block body_class %}site site--public{% endblock %}
+{% block shell %}
+{% include "_public_header.html" %}
+<main id="konten" tabindex="-1" class="public-main">
+  {% if flashes %}
+  <div class="container public-flashes">{{ flash_list(flashes) }}</div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <div class="site-footer__brand">
+      <p class="footer-mark">ARAI PARTTRACK</p>
+      <p>Sistem pemesanan suku cadang helm Arai untuk dealer: katalog, estimasi ETA berbasis Random Forest, pelacakan status, dan laporan operasional.</p>
+      <p class="fineprint">Proyek kuliah UAS AI dalam Bisnis. Bukan situs resmi Arai dan tidak berafiliasi dengan Arai Helmet Ltd.</p>
+    </div>
+    <nav class="site-footer__nav" aria-label="Navigasi footer">
+      <p class="eyebrow">Navigasi</p>
+      <a href="/">Beranda</a>
+      <a href="/lacak">Lacak Pesanan</a>
+      <a href="/masuk">Masuk Dealer / Admin</a>
+      <a href="/#model">Model &amp; Metode AI</a>
+    </nav>
+    <div class="site-footer__note">
+      <p class="eyebrow">Catatan penting</p>
+      <p><strong>ETA adalah perkiraan, bukan jaminan</strong> waktu tiba. Model dilatih pada data sintetis untuk membuktikan pipeline berjalan, bukan akurasi dunia nyata.</p>
+      <p class="fineprint">Foto produk helm: Why Arai UK / Arai Helmet Europe, penggunaan akademik non-komersial. Merek milik pemiliknya masing-masing.</p>
+    </div>
+  </div>
+  <div class="container site-footer__base">
+    <span>&copy; {{ current_year }} Arai PartTrack · v{{ app_version }}</span>
+    <span>Data dummy · tanpa data pribadi nyata</span>
+  </div>
+</footer>
+{% endblock %}

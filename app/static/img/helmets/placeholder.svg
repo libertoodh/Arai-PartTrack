@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Ilustrasi siluet helm Arai">
+  <rect width="600" height="600" fill="#f2ede2"/>
+  <g fill="none" stroke="#171512" stroke-width="9" stroke-linejoin="miter" stroke-linecap="square">
+    <path d="M110 360c0-105 80-200 196-200s184 95 184 200v66h-94V330h-58v96H122"/>
+    <path d="M100 360h394"/>
+    <path d="M176 300h62v70h-62z" fill="#c4161c" stroke="none"/>
+  </g>
+  <text x="110" y="520" font-family="monospace" font-size="22" fill="#5b5449" letter-spacing="3">ARAI PARTTRACK / PART</text>
+</svg>

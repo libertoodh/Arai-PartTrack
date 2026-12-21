@@ -1,0 +1,148 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, order_eta_board, status_badge, timeline %}
+{% block title %}Kelola Pesanan {{ order.kode_lacak }} · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Kelola pesanan <span class="eyebrow__sep">/</span> Admin distributor</p>
+    <h1 class="page-title page-title--code">
+      <span class="mono-code">{{ order.kode_lacak }}</span>
+      <button type="button" class="icon-btn js-only" data-copy="{{ order.kode_lacak }}" aria-label="Salin kode lacak {{ order.kode_lacak }}">{{ icon('copy', 18) }}</button>
+    </h1>
+    <p class="page-lead">{{ order.dealer.nama if order.dealer else "Dealer" }} · {{ part.nama if part else "Part tidak ditemukan" }}{% if part %} · {{ part.model_helm }} · {{ part.kategori }}{% endif %} · {{ order.qty_total }} unit</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/admin/pesanan">{{ icon('arrow-left', 18) }} Semua Pesanan</a>
+    <a class="btn btn--ghost" href="/lacak?kode={{ order.kode_lacak }}">{{ icon('external', 18) }} Halaman Lacak Publik</a>
+  </div>
+</header>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    {{ order_eta_board(order, "lg") }}
+
+    <section class="panel" aria-labelledby="admin-actions-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Tindakan admin</p>
+          <h2 class="panel__title" id="admin-actions-title">Status &amp; ETA</h2>
+        </div>
+        <span class="mono-label">Notifikasi otomatis ke dealer</span>
+      </div>
+
+      <div class="admin-action-grid">
+        <div class="action-block">
+          <h3 class="action-block__title">Perbarui status</h3>
+          {% if next_statuses %}
+          <p class="action-block__lead">Status saat ini {{ status_badge(order.status) }}. Alur yang diizinkan: <strong>Diterima → Diproses → Dikirim → Tiba</strong>; <strong>Dibatalkan</strong> hanya sebelum Dikirim.</p>
+          <form method="post" action="/admin/pesanan/{{ order.id }}/status" class="form" data-submit-form>
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <div class="field">
+              <label class="field__label" for="status">Status tujuan <span class="field__req" aria-hidden="true">*</span></label>
+              <select class="select" id="status" name="status" required aria-describedby="status-hint">
+                {% for s in next_statuses %}
+                <option value="{{ s }}">{{ s }}{% if s == "Dibatalkan" %} — hanya sebelum Dikirim{% endif %}</option>
+                {% endfor %}
+              </select>
+              <p class="field__hint" id="status-hint">Status yang tersedia: {{ next_statuses|join(", ") }}. Transisi lain akan ditolak sistem.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="catatan">Catatan perubahan <span class="field__optional">(opsional)</span></label>
+              <textarea class="textarea" id="catatan" name="catatan" rows="2" maxlength="{{ max_note }}" placeholder="Mis. Paket diserahkan ke kurir, resi internal 123." aria-describedby="catatan-hint"></textarea>
+              <p class="field__hint" id="catatan-hint">Maksimal {{ max_note }} karakter. Jika kosong, sistem memakai catatan bawaan. Catatan internal tidak tampil di halaman lacak publik.</p>
+            </div>
+            <button type="submit" class="btn btn--primary" data-submit-label="Menyimpan status…">{{ icon('check', 18) }} Perbarui Status</button>
+          </form>
+          {% else %}
+          <div class="notice notice--muted" role="note">
+            {{ icon('lock', 18) }}
+            <p>Pesanan berstatus <strong>{{ order.status }}</strong> sudah final. Status tidak dapat diubah lagi.</p>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="action-block">
+          <h3 class="action-block__title">Tinjau ulang ETA</h3>
+          {% if can_update_eta %}
+          <p class="action-block__lead">Hitung ulang ETA berdasarkan stok, antrean, dan bulan saat ini. Dealer menerima notifikasi berisi hasil tinjauan ulang.</p>
+          <ul class="bullet-list" role="list">
+            <li>Kondisi dihitung dari data part dan antrean aktif saat tombol ditekan.</li>
+            <li>Jika hasilnya berbeda, ETA dan snapshot kondisi pada pesanan diperbarui.</li>
+            <li>Jika model gagal dimuat, sistem memakai fallback dan memberi label <strong>“bukan prediksi AI”</strong>.</li>
+          </ul>
+          <form method="post" action="/admin/pesanan/{{ order.id }}/eta" data-submit-form>
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn--ghost" data-submit-label="Menghitung ulang…">{{ icon('refresh', 18) }} Hitung Ulang ETA</button>
+          </form>
+          {% else %}
+          <div class="notice notice--muted" role="note">
+            {{ icon('info', 18) }}
+            <p>ETA tidak dapat diperbarui untuk pesanan berstatus <strong>{{ order.status }}</strong>.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="admin-timeline-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Log perubahan</p>
+          <h2 class="panel__title" id="admin-timeline-title">Riwayat status</h2>
+        </div>
+        <span class="mono-label">{{ order.status_logs|length }} catatan</span>
+      </div>
+      {{ timeline(order.status_logs, true) }}
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="panel" aria-labelledby="admin-summary-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Ringkasan</p>
+          <h2 class="panel__title" id="admin-summary-title">Data pesanan</h2>
+        </div>
+        {{ status_badge(order.status) }}
+      </div>
+      <dl class="data-list">
+        <div><dt>Kode lacak</dt><dd><span class="mono-code">{{ order.kode_lacak }}</span></dd></div>
+        <div><dt>Dealer</dt><dd>{{ order.dealer.nama if order.dealer else "—" }}{% if order.dealer and order.dealer.negara %} <span class="muted">· {{ order.dealer.negara }}</span>{% endif %}</dd></div>
+        <div><dt>Nama panggilan pelanggan</dt><dd>{{ order.nama_pelanggan if order.nama_pelanggan else "—" }}</dd></div>
+        <div><dt>Part</dt><dd>{{ part.nama if part else "—" }}</dd></div>
+        <div><dt>Model helm</dt><dd>{{ part.model_helm if part else "—" }}</dd></div>
+        <div><dt>Kategori</dt><dd>{{ part.kategori if part else "—" }}</dd></div>
+        <div><dt>Jumlah</dt><dd class="num">{{ order.qty_total }} unit</dd></div>
+        <div><dt>Dipesan</dt><dd>{{ order.tgl_pesan|waktu }}</dd></div>
+        <div><dt>Diperkirakan tiba</dt><dd>{{ order.eta_tanggal|tanggal_panjang }}</dd></div>
+        <div><dt>Tiba aktual</dt><dd>{{ order.tgl_tiba|waktu if order.tgl_tiba else "Belum tiba" }}</dd></div>
+        <div><dt>ETA diperbarui</dt><dd>{{ order.eta_diperbarui|waktu if order.eta_diperbarui else "Belum pernah" }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="admin-snapshot-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Snapshot prediksi</p>
+          <h2 class="panel__title" id="admin-snapshot-title">Kondisi saat ETA dihitung</h2>
+        </div>
+      </div>
+      <dl class="data-list">
+        <div><dt>Sumber pasokan efektif</dt><dd>{{ order.sumber_pasokan }}{% if order.is_backorder %} <span class="tag tag--accent">Back-order</span>{% else %} <span class="tag tag--outline">Stok tersedia</span>{% endif %}</dd></div>
+        <div><dt>Stok distributor saat pesan</dt><dd class="num">{{ order.stok_saat_pesan }} unit</dd></div>
+        <div><dt>Antrean part saat pesan</dt><dd class="num">{{ order.antrean_saat_pesan }} pesanan</dd></div>
+        <div><dt>Bulan pemesanan</dt><dd class="num">{{ order.bulan_pesan }}</dd></div>
+        <div><dt>Metode</dt><dd>{{ order.eta_metode }}</dd></div>
+        {% if order.eta_min is not none and order.eta_max is not none %}
+        <div><dt>Rentang prediksi</dt><dd class="num">{{ order.eta_min }}–{{ order.eta_max }} hari</dd></div>
+        {% else %}
+        <div><dt>Rentang prediksi</dt><dd>Tidak tersedia (mode cadangan)</dd></div>
+        {% endif %}
+      </dl>
+      {% if order.eta_metode != "Random Forest" %}
+      <p class="panel__note panel__note--warn">{{ icon('alert', 15) }} ETA ini dihitung dalam mode cadangan (<strong>bukan prediksi AI</strong>).</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

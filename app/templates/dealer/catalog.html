@@ -1,0 +1,118 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, pagination %}
+{% block title %}Katalog Part · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Katalog dealer <span class="eyebrow__sep">/</span> Suku cadang helm Arai</p>
+    <h1 class="page-title">Cari part, cek stok, lalu pesan.</h1>
+    <p class="page-lead">Saring berdasarkan nama part, model helm, kategori, sumber pasokan, dan ketersediaan stok distributor.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/dashboard">{{ icon('chart', 18) }} Dashboard</a>
+    <a class="btn btn--primary" href="/pesanan/baru">{{ icon('plus', 18) }} Buat Pesanan</a>
+  </div>
+</header>
+
+<section class="filter-panel" aria-label="Filter katalog">
+  <form method="get" action="/katalog" class="filter-form filter-form--catalog">
+    <div class="field filter-form__search">
+      <label class="field__label" for="f-q">Nama part</label>
+      <div class="input-icon">
+        <span class="input-icon__glyph" aria-hidden="true">{{ icon('search', 18) }}</span>
+        <input class="input" id="f-q" name="q" type="search" value="{{ filters.q }}" placeholder="Mis. Visor, Cheek Pad…" maxlength="80" autocomplete="off">
+      </div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-model">Model helm</label>
+      <select class="select" id="f-model" name="model_helm">
+        <option value="">Semua model</option>
+        {% for m in models %}<option value="{{ m }}" {{ 'selected' if filters.model_helm == m }}>{{ m }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-kategori">Kategori</label>
+      <select class="select" id="f-kategori" name="kategori">
+        <option value="">Semua kategori</option>
+        {% for k in categories %}<option value="{{ k }}" {{ 'selected' if filters.kategori == k }}>{{ k }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-sumber">Sumber pasokan</label>
+      <select class="select" id="f-sumber" name="sumber_pasokan">
+        <option value="">Semua sumber</option>
+        {% for s in sources %}<option value="{{ s }}" {{ 'selected' if filters.sumber_pasokan == s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-stok">Ketersediaan</label>
+      <select class="select" id="f-stok" name="stok">
+        <option value="">Semua stok</option>
+        <option value="tersedia" {{ 'selected' if filters.stok == 'tersedia' }}>Tersedia (&gt; 0)</option>
+        <option value="kosong" {{ 'selected' if filters.stok == 'kosong' }}>Kosong (0)</option>
+      </select>
+    </div>
+    <div class="filter-form__actions">
+      <button type="submit" class="btn btn--primary">{{ icon('filter', 18) }} Terapkan</button>
+      {% if has_filters %}<a class="btn btn--ghost" href="/katalog">Reset</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<div class="result-bar">
+  <p class="result-bar__count">
+    {% if pager.total %}
+      Menampilkan <strong>{{ pager.start + 1 }}–{{ pager.end }}</strong> dari <strong>{{ pager.total }}</strong> part
+    {% else %}
+      0 part ditemukan
+    {% endif %}
+    {% if has_filters %}<span class="tag tag--outline">Filter aktif</span>{% endif %}
+  </p>
+  <p class="result-bar__hint">{{ icon('info', 15) }} Stok adalah stok distributor saat ini; stok kurang dari jumlah pesanan menjadi back-order.</p>
+</div>
+
+{% if parts %}
+<section aria-label="Daftar part">
+  <ul class="part-grid" role="list">
+    {% for part in parts %}
+    <li class="part-card">
+      <div class="part-card__media">
+        <span class="part-card__code" aria-hidden="true">P/{{ "%02d"|format(part.id) }}</span>
+        <img class="part-card__img" src="{{ helmet_image(part.model_helm) }}" width="900" height="900" alt="{{ helmet_for(part.model_helm).alt }}" loading="lazy" decoding="async">
+        {% if part.stok_distributor > 0 %}
+        <span class="stock-pill stock-pill--in">{{ icon('check', 13) }} Stok {{ part.stok_distributor }}</span>
+        {% else %}
+        <span class="stock-pill stock-pill--out">{{ icon('x', 13) }} Stok habis</span>
+        {% endif %}
+      </div>
+      <div class="part-card__body">
+        <p class="part-card__meta">{{ part.model_helm }} <span aria-hidden="true">/</span> {{ part.kategori }}</p>
+        <h2 class="part-card__name">{{ part.nama }}</h2>
+        {% if part.deskripsi %}<p class="part-card__desc">{{ part.deskripsi }}</p>{% endif %}
+        <dl class="part-card__facts">
+          <div><dt>Stok distributor</dt><dd class="num">{{ part.stok_distributor }} unit</dd></div>
+          <div><dt>Sumber pasokan</dt><dd>{{ part.sumber_pasokan }}</dd></div>
+        </dl>
+        <a class="btn btn--primary btn--block" href="/pesanan/baru?part_id={{ part.id }}" aria-label="{{ 'Pesan ' ~ part.nama ~ ', stok ' ~ part.stok_distributor ~ ' unit' }}">{{ icon('plus', 18) }} {{ "Pesan Part" if part.stok_distributor > 0 else "Pesan (Back-order)" }}</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{{ pagination(pager, "/katalog", filters) }}
+{% elif has_filters %}
+<div class="empty-state empty-state--panel">
+  <span class="empty-state__icon">{{ icon('search', 28) }}</span>
+  <h2 class="empty-state__title">Tidak ada part yang cocok dengan filter</h2>
+  <p class="empty-state__text">Coba longgarkan salah satu filter: gunakan kata kunci yang lebih pendek, pilih “Semua model”, atau tampilkan semua ketersediaan stok.</p>
+  <a class="btn btn--primary" href="/katalog">Reset Filter</a>
+</div>
+{% else %}
+<div class="empty-state empty-state--panel">
+  <span class="empty-state__icon">{{ icon('box', 28) }}</span>
+  <h2 class="empty-state__title">Katalog part masih kosong</h2>
+  <p class="empty-state__text">Admin distributor belum menambahkan part apa pun. Silakan hubungi admin atau kembali lagi nanti.</p>
+  <a class="btn btn--ghost" href="/dashboard">{{ icon('arrow-left', 18) }} Kembali ke Dashboard</a>
+</div>
+{% endif %}
+{% endblock %}

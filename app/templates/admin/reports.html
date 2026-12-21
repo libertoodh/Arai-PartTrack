@@ -1,0 +1,234 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, status_badge %}
+{% block title %}Laporan Operasional · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Admin <span class="eyebrow__sep">/</span> Laporan operasional</p>
+    <h1 class="page-title">Laporan &amp; KPI.</h1>
+    <p class="page-lead">Ringkasan pesanan aktif, back-order, rata-rata waktu tunggu, ketepatan ETA, dan pesanan basi. Dihitung {{ report.generated_at|waktu }}.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="/admin/laporan.csv" download>{{ icon('download', 18) }} Unduh CSV</a>
+    <a class="btn btn--ghost" href="/admin">{{ icon('arrow-left', 18) }} Dashboard</a>
+  </div>
+</header>
+
+<section class="kpi-grid kpi-grid--wide" aria-label="KPI laporan">
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">Pesanan aktif</span><span class="kpi-card__icon">{{ icon('clipboard', 20) }}</span></span>
+    <span class="kpi-card__value">{{ report.active_count }}</span>
+    <span class="kpi-card__hint">Diterima + Diproses + Dikirim</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">Back-order aktif</span><span class="kpi-card__icon">{{ icon('clock', 20) }}</span></span>
+    <span class="kpi-card__value">{{ report.backorder_active }}</span>
+    <span class="kpi-card__hint">dari {{ report.active_count }} pesanan aktif</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">Rata-rata ETA</span><span class="kpi-card__icon">{{ icon('calendar', 20) }}</span></span>
+    <span class="kpi-card__value">{{ report.avg_eta_days|desimal(1) if report.avg_eta_days is not none else "—" }} <span class="kpi-card__unit">hari</span></span>
+    <span class="kpi-card__hint">pesanan non-batal</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">Rata-rata aktual</span><span class="kpi-card__icon">{{ icon('truck', 20) }}</span></span>
+    <span class="kpi-card__value">{{ report.avg_actual_days|desimal(1) if report.avg_actual_days is not none else "—" }} <span class="kpi-card__unit">hari</span></span>
+    <span class="kpi-card__hint">dari {{ report.completed_count }} pesanan Tiba</span>
+  </article>
+  <article class="kpi-card kpi-card--feature">
+    <span class="kpi-card__top"><span class="kpi-card__label">Ketepatan ETA</span><span class="kpi-card__icon">{{ icon('check', 20) }}</span></span>
+    <span class="kpi-card__value">{{ report.eta_accuracy_pct|persen if report.eta_accuracy_pct is not none else "—" }}</span>
+    <span class="kpi-card__hint">{{ report.eta_on_time_count }} tepat waktu · {{ report.eta_late_count }} terlambat dari {{ report.eta_completed_count }} pesanan Tiba</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">Rata-rata galat absolut</span><span class="kpi-card__icon">{{ icon('chart', 20) }}</span></span>
+    <span class="kpi-card__value">{{ report.eta_avg_abs_error_days|desimal(1) if report.eta_avg_abs_error_days is not none else "—" }} <span class="kpi-card__unit">hari</span></span>
+    <span class="kpi-card__hint">|tanggal tiba aktual − ETA|</span>
+  </article>
+  <article class="kpi-card {{ 'kpi-card--attention' if report.stale_count > 0 }}">
+    <span class="kpi-card__top"><span class="kpi-card__label">Pesanan basi</span><span class="kpi-card__icon">{{ icon('alert', 20) }}</span></span>
+    <span class="kpi-card__value">{{ report.stale_count }}</span>
+    <span class="kpi-card__hint">aktif tanpa pembaruan &gt; 7 hari</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">Dibatalkan</span><span class="kpi-card__icon">{{ icon('x', 20) }}</span></span>
+    <span class="kpi-card__value">{{ report.cancelled_count }}</span>
+    <span class="kpi-card__hint">dari {{ report.total_orders }} total pesanan</span>
+  </article>
+</section>
+
+<div class="report-grid">
+  <section class="panel" aria-labelledby="report-status-title">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Komposisi</p>
+        <h2 class="panel__title" id="report-status-title">Pesanan per status</h2>
+      </div>
+      <span class="mono-label">{{ report.total_orders }} total</span>
+    </div>
+    {% if report.total_orders %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th scope="col">Status</th><th scope="col">Jumlah</th><th scope="col">Persentase</th><th scope="col">Proporsi</th></tr>
+        </thead>
+        <tbody>
+          {% for row in report.by_status %}
+          <tr>
+            <td>{{ status_badge(row.status) }}</td>
+            <td class="num">{{ row.jumlah }}</td>
+            <td class="num">{{ row.persen|persen }}</td>
+            <td>
+              <div class="bar bar--wide" aria-hidden="true"><span class="bar__fill bar__fill--{{ loop.index }}" style="width: {{ row.persen|round(1) }}%"></span></div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">Belum ada pesanan untuk dilaporkan.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="report-source-title">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Jalur pasokan</p>
+        <h2 class="panel__title" id="report-source-title">Pesanan per sumber pasokan</h2>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Sumber efektif</th>
+            <th scope="col">Total</th>
+            <th scope="col">Aktif</th>
+            <th scope="col">Tiba</th>
+            <th scope="col">Rata-rata ETA</th>
+            <th scope="col">Ketepatan ETA</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in report.by_source %}
+          <tr>
+            <td><span class="cell-strong">{{ row.sumber }}</span></td>
+            <td class="num">{{ row.total }}</td>
+            <td class="num">{{ row.aktif }}</td>
+            <td class="num">{{ row.selesai }}</td>
+            <td class="num">{{ row.rata_eta|desimal(1) if row.rata_eta is not none else "—" }}{% if row.rata_eta is not none %} hari{% endif %}</td>
+            <td class="num">{{ row.ketepatan_eta|persen if row.ketepatan_eta is not none else "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="panel__note">{{ icon('info', 15) }} Definisi: ketepatan ETA = persentase pesanan berstatus Tiba yang tiba pada atau sebelum <code>eta_tanggal</code> (tanggal WIB). Pesanan aktif tanpa pembaruan lebih dari 7 hari dihitung sebagai pesanan basi.</p>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="recent-completed-title">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Riwayat</p>
+      <h2 class="panel__title" id="recent-completed-title">Pesanan selesai terbaru</h2>
+    </div>
+    <a class="link-arrow" href="/admin/pesanan?status=Tiba">Semua pesanan Tiba {{ icon('arrow-right', 16) }}</a>
+  </div>
+  {% if report.completed_recent %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Kode lacak</th>
+          <th scope="col">Dealer</th>
+          <th scope="col">Part</th>
+          <th scope="col">Dipesan</th>
+          <th scope="col">ETA</th>
+          <th scope="col">Tiba aktual</th>
+          <th scope="col">Ketepatan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in report.completed_recent %}
+        {% set on_time = order.tgl_tiba is not none and (order.tgl_tiba|tanggal_iso_wib) <= order.eta_tanggal.isoformat() %}
+        <tr>
+          <td><a class="mono-link" href="/admin/pesanan/{{ order.id }}">{{ order.kode_lacak }}</a></td>
+          <td>{{ order.dealer.nama if order.dealer else "—" }}</td>
+          <td>
+            {% if order.part %}<span class="cell-strong">{{ order.part.nama }}</span><span class="cell-sub">{{ order.part.model_helm }} · {{ order.qty_total }} unit</span>{% else %}—{% endif %}
+          </td>
+          <td>{{ order.tgl_pesan|tanggal_wib }}</td>
+          <td>{{ order.eta_tanggal|tanggal }}</td>
+          <td>{{ order.tgl_tiba|tanggal_wib }}</td>
+          <td>
+            {% if on_time %}<span class="tag tag--outline">{{ icon('check', 13) }} Tepat waktu</span>
+            {% else %}<span class="tag tag--accent">{{ icon('alert', 13) }} Terlambat</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state empty-state--compact">
+    <span class="empty-state__icon">{{ icon('truck', 26) }}</span>
+    <h3 class="empty-state__title">Belum ada pesanan selesai</h3>
+    <p class="empty-state__text">Ketepatan ETA akan terlihat setelah ada pesanan berstatus Tiba dengan waktu tiba aktual.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="report-stale-title">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Perlu perhatian</p>
+      <h2 class="panel__title" id="report-stale-title">Pesanan aktif basi (&gt; 7 hari tanpa pembaruan)</h2>
+    </div>
+    <span class="tag {{ 'tag--accent' if report.stale_count > 0 else 'tag--outline' }}">{{ report.stale_count }} pesanan</span>
+  </div>
+  {% if report.stale_orders %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Kode lacak</th>
+          <th scope="col">Dealer</th>
+          <th scope="col">Part</th>
+          <th scope="col">Status</th>
+          <th scope="col">Aktivitas terakhir</th>
+          <th scope="col"><span class="sr-only">Aksi</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in report.stale_orders %}
+        <tr>
+          <td><a class="mono-link" href="/admin/pesanan/{{ order.id }}">{{ order.kode_lacak }}</a></td>
+          <td>{{ order.dealer.nama if order.dealer else "—" }}</td>
+          <td>{% if order.part %}{{ order.part.nama }}{% else %}—{% endif %}</td>
+          <td>{{ status_badge(order.status) }}</td>
+          <td>{{ order.last_activity_at|waktu }} <span class="cell-sub">{{ order.last_activity_at|waktu_relatif }}</span></td>
+          <td class="cell-action"><a class="icon-btn" href="/admin/pesanan/{{ order.id }}" aria-label="Tindak lanjuti pesanan {{ order.kode_lacak }}">{{ icon('chevron-right', 18) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="notice notice--success" role="status">
+    {{ icon('check', 18) }}
+    <p>Tidak ada pesanan aktif yang basi. Semua pesanan mendapat pembaruan dalam 7 hari terakhir.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel export-panel" aria-labelledby="export-title">
+  <div>
+    <p class="eyebrow">Ekspor data</p>
+    <h2 class="panel__title" id="export-title">Unduh laporan CSV</h2>
+    <p>Berkas CSV memuat seluruh pesanan (termasuk yang dibatalkan) dengan kolom kode lacak, dealer, negara, status, part, kategori, model helm, jumlah, sumber pasokan, status back-order, waktu pesan WIB, ETA, rentang ETA, tanggal tiba WIB, ketepatan ETA, metode ETA, dan waktu pembaruan ETA.</p>
+  </div>
+  <a class="btn btn--primary btn--lg" href="/admin/laporan.csv" download>{{ icon('download', 18) }} Unduh CSV</a>
+</section>
+{% endblock %}

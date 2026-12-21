@@ -1,0 +1,133 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, field_error %}
+{% block title %}{{ form_title }} · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Admin <span class="eyebrow__sep">/</span> Kelola part <span class="eyebrow__sep">/</span> {{ "Tambah" if mode == "baru" else "Ubah" }}</p>
+    <h1 class="page-title">{{ form_title }}</h1>
+    <p class="page-lead">{{ "Lengkapi data part baru. Part langsung tampil di katalog dealer setelah disimpan." if mode == "baru" else "Perbarui data part. Perubahan stok dan sumber pasokan memengaruhi estimasi ETA pesanan berikutnya." }}</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/admin/part">{{ icon('arrow-left', 18) }} Kembali ke Daftar</a>
+  </div>
+</header>
+
+<div class="form-layout">
+  <section class="panel" aria-labelledby="part-form-title">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Formulir part</p>
+        <h2 class="panel__title" id="part-form-title">Data suku cadang</h2>
+      </div>
+      {% if part %}<span class="mono-label">P/{{ "%03d"|format(part.id) }}</span>{% else %}<span class="mono-label">Part baru</span>{% endif %}
+    </div>
+
+    {% if errors %}
+    <div class="alert alert--error" role="alert">
+      <span class="alert__icon" aria-hidden="true">{{ icon('alert', 18) }}</span>
+      <div class="alert__body">
+        <p><strong>Periksa kembali {{ errors|length }} isian berikut:</strong></p>
+        <ul class="error-summary">
+          {% for field, message in errors.items() %}
+          <li><a href="#f-{{ field }}">{{ message }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{{ '/admin/part/baru' if mode == 'baru' else '/admin/part/' ~ part.id ~ '/ubah' }}" class="form" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+
+      <div class="field {{ 'has-error' if errors.get('nama') }}">
+        <label class="field__label" for="f-nama">Nama part <span class="field__req" aria-hidden="true">*</span></label>
+        <input class="input" id="f-nama" name="nama" type="text" value="{{ values.get('nama', '') }}" maxlength="140" required autocomplete="off" placeholder="Mis. Visor VAS-V Max Vision Clear RX-7V EVO" aria-describedby="hint-nama{{ ' err-nama' if errors.get('nama') }}" {% if errors.get('nama') %}aria-invalid="true"{% endif %}>
+        <p class="field__hint" id="hint-nama">3–140 karakter. Nama, kategori, dan model helm harus unik (tidak boleh ada part kembar).</p>
+        {{ field_error(errors, "nama") }}
+      </div>
+
+      <div class="form-row">
+        <div class="field {{ 'has-error' if errors.get('kategori') }}">
+          <label class="field__label" for="f-kategori">Kategori <span class="field__req" aria-hidden="true">*</span></label>
+          <select class="select" id="f-kategori" name="kategori" required aria-describedby="{{ 'err-kategori' if errors.get('kategori') }}" {% if errors.get('kategori') %}aria-invalid="true"{% endif %}>
+            {% for k in categories %}<option value="{{ k }}" {{ 'selected' if values.get('kategori') == k }}>{{ k }}</option>{% endfor %}
+          </select>
+          {{ field_error(errors, "kategori") }}
+        </div>
+        <div class="field {{ 'has-error' if errors.get('model_helm') }}">
+          <label class="field__label" for="f-model_helm">Model helm <span class="field__req" aria-hidden="true">*</span></label>
+          <select class="select" id="f-model_helm" name="model_helm" required aria-describedby="{{ 'err-model_helm' if errors.get('model_helm') }}" {% if errors.get('model_helm') %}aria-invalid="true"{% endif %}>
+            {% for m in models %}<option value="{{ m }}" {{ 'selected' if values.get('model_helm') == m }}>{{ m }}</option>{% endfor %}
+          </select>
+          {{ field_error(errors, "model_helm") }}
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field {{ 'has-error' if errors.get('stok_distributor') }}">
+          <label class="field__label" for="f-stok_distributor">Stok distributor <span class="field__req" aria-hidden="true">*</span></label>
+          <input class="input" id="f-stok_distributor" name="stok_distributor" type="number" min="0" max="9999" step="1" value="{{ values.get('stok_distributor', '0') }}" required inputmode="numeric" aria-describedby="hint-stok{{ ' err-stok_distributor' if errors.get('stok_distributor') }}" {% if errors.get('stok_distributor') %}aria-invalid="true"{% endif %}>
+          <p class="field__hint" id="hint-stok">Bilangan bulat 0–9.999 unit. Stok 0 berarti part hanya bisa dipesan sebagai back-order.</p>
+          {{ field_error(errors, "stok_distributor") }}
+        </div>
+        <div class="field {{ 'has-error' if errors.get('sumber_pasokan') }}">
+          <label class="field__label" for="f-sumber_pasokan">Sumber pasokan <span class="field__req" aria-hidden="true">*</span></label>
+          <select class="select" id="f-sumber_pasokan" name="sumber_pasokan" required aria-describedby="hint-sumber{{ ' err-sumber_pasokan' if errors.get('sumber_pasokan') }}" {% if errors.get('sumber_pasokan') %}aria-invalid="true"{% endif %}>
+            {% for s in sources %}<option value="{{ s }}" {{ 'selected' if values.get('sumber_pasokan') == s }}>{{ s }}</option>{% endfor %}
+          </select>
+          <p class="field__hint" id="hint-sumber">Dipakai sebagai sumber efektif saat stok kurang dari jumlah pesanan (back-order).</p>
+          {{ field_error(errors, "sumber_pasokan") }}
+        </div>
+      </div>
+
+      <div class="field {{ 'has-error' if errors.get('deskripsi') }}">
+        <label class="field__label" for="f-deskripsi">Deskripsi <span class="field__optional">(opsional)</span></label>
+        <textarea class="textarea" id="f-deskripsi" name="deskripsi" rows="4" maxlength="500" placeholder="Keterangan singkat kecocokan, ukuran, atau bahan part." aria-describedby="hint-deskripsi{{ ' err-deskripsi' if errors.get('deskripsi') }}" {% if errors.get('deskripsi') %}aria-invalid="true"{% endif %}>{{ values.get('deskripsi', '') }}</textarea>
+        <p class="field__hint" id="hint-deskripsi">Maksimal 500 karakter. Teks ditampilkan sebagai teks biasa (di-escape) di katalog.</p>
+        {{ field_error(errors, "deskripsi") }}
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary btn--lg" data-submit-label="Menyimpan…">{{ icon('check', 18) }} {{ "Simpan Part Baru" if mode == "baru" else "Simpan Perubahan" }}</button>
+        <a class="btn btn--ghost btn--lg" href="/admin/part">Batal</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="form-aside">
+    <section class="panel" aria-labelledby="preview-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Pratinjau</p>
+          <h2 class="panel__title panel__title--sm" id="preview-title">Model terpilih</h2>
+        </div>
+      </div>
+      <figure class="model-preview">
+        <img src="{{ helmet_image(values.get('model_helm')) }}" width="900" height="900" alt="{{ helmet_for(values.get('model_helm')).alt }}">
+        <figcaption>
+          <span class="mono-label">{{ values.get('model_helm', '—') }}</span>
+          <span>{{ values.get('kategori', '—') }}</span>
+        </figcaption>
+      </figure>
+      <p class="panel__note">{{ icon('info', 15) }} Model helm dan kategori merupakan fitur kategorikal pada model Random Forest. Nilai di luar daftar resmi tidak diterima.</p>
+    </section>
+
+    {% if part %}
+    <section class="panel" aria-labelledby="meta-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Metadata</p>
+          <h2 class="panel__title panel__title--sm" id="meta-title">Riwayat data</h2>
+        </div>
+      </div>
+      <dl class="data-list">
+        <div><dt>ID part</dt><dd class="num">P/{{ "%03d"|format(part.id) }}</dd></div>
+        <div><dt>Dibuat</dt><dd>{{ part.created_at|waktu }}</dd></div>
+        <div><dt>Diperbarui</dt><dd>{{ part.updated_at|waktu }}</dd></div>
+      </dl>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

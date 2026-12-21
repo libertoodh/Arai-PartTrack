@@ -1,0 +1,125 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, status_badge, pagination %}
+{% block title %}Kelola Pesanan · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Admin <span class="eyebrow__sep">/</span> Operasi pesanan</p>
+    <h1 class="page-title">Kelola pesanan.</h1>
+    <p class="page-lead">Perbarui status sesuai alur Diterima → Diproses → Dikirim → Tiba, tinjau ulang ETA, dan pantau back-order lintas dealer.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/admin/laporan">{{ icon('chart', 18) }} Laporan</a>
+    <a class="btn btn--primary" href="/admin">{{ icon('arrow-left', 18) }} Dashboard</a>
+  </div>
+</header>
+
+<section class="filter-panel" aria-label="Filter pesanan">
+  <form method="get" action="/admin/pesanan" class="filter-form filter-form--3">
+    <div class="field filter-form__search">
+      <label class="field__label" for="o-q">Cari pesanan</label>
+      <div class="input-icon">
+        <span class="input-icon__glyph" aria-hidden="true">{{ icon('search', 18) }}</span>
+        <input class="input" id="o-q" name="q" type="search" value="{{ filters.q }}" placeholder="Kode lacak, dealer, part, model" maxlength="80" autocomplete="off">
+      </div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="o-status">Status</label>
+      <select class="select" id="o-status" name="status">
+        <option value="">Semua status</option>
+        {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="o-sumber">Sumber pasokan</label>
+      <select class="select" id="o-sumber" name="sumber_pasokan">
+        <option value="">Semua sumber</option>
+        {% for s in sources %}<option value="{{ s }}" {{ 'selected' if filters.sumber_pasokan == s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="o-backorder">Back-order</label>
+      <select class="select" id="o-backorder" name="backorder">
+        <option value="">Semua</option>
+        <option value="ya" {{ 'selected' if filters.backorder == 'ya' }}>Ya, back-order</option>
+        <option value="tidak" {{ 'selected' if filters.backorder == 'tidak' }}>Tidak, stok tersedia</option>
+      </select>
+    </div>
+    <div class="filter-form__actions">
+      <button type="submit" class="btn btn--primary">{{ icon('filter', 18) }} Terapkan</button>
+      {% if has_filters %}<a class="btn btn--ghost" href="/admin/pesanan">Reset</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<div class="result-bar">
+  <p class="result-bar__count">
+    {% if pager.total %}Menampilkan <strong>{{ pager.start + 1 }}–{{ pager.end }}</strong> dari <strong>{{ pager.total }}</strong> pesanan{% else %}0 pesanan ditemukan{% endif %}
+    {% if has_filters %}<span class="tag tag--outline">Filter aktif</span>{% endif %}
+  </p>
+  <p class="result-bar__hint">{{ icon('info', 15) }} Urutan dari pesanan terbaru. Klik “Kelola” untuk mengubah status atau memperbarui ETA.</p>
+</div>
+
+{% if orders %}
+<section class="panel panel--flush" aria-label="Daftar pesanan">
+  <div class="table-wrap">
+    <table class="table table--orders table--admin-orders">
+      <caption class="sr-only">Daftar seluruh pesanan, halaman {{ pager.page }} dari {{ pager.pages }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Kode &amp; waktu pesan</th>
+          <th scope="col">Dealer</th>
+          <th scope="col">Part</th>
+          <th scope="col">Status</th>
+          <th scope="col">ETA</th>
+          <th scope="col">Sumber</th>
+          <th scope="col">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr>
+          <td>
+            <a class="mono-link" href="/admin/pesanan/{{ order.id }}">{{ order.kode_lacak }}</a>
+            <span class="cell-sub">{{ order.tgl_pesan|waktu }}</span>
+          </td>
+          <td><span class="cell-strong">{{ order.dealer.nama if order.dealer else "—" }}</span></td>
+          <td>
+            {% if order.part %}
+            <span class="cell-strong">{{ order.part.nama }}</span>
+            <span class="cell-sub">{{ order.part.model_helm }} · {{ order.part.kategori }} · {{ order.qty_total }} unit</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>{{ status_badge(order.status) }}</td>
+          <td>
+            <span class="num">{{ order.eta_tanggal|tanggal }}</span>
+            <span class="cell-sub">{{ order.eta_hari }} hari{% if order.eta_min is not none and order.eta_max is not none %} · {{ order.eta_min }}–{{ order.eta_max }}{% endif %}</span>
+          </td>
+          <td>
+            <span>{{ order.sumber_pasokan }}</span>
+            <span class="cell-sub">{% if order.is_backorder %}<span class="tag tag--accent">Back-order</span>{% else %}<span class="tag tag--outline">Stok</span>{% endif %}</span>
+          </td>
+          <td><a class="btn btn--ghost btn--sm" href="/admin/pesanan/{{ order.id }}">Kelola {{ icon('chevron-right', 15) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{ pagination(pager, "/admin/pesanan", filters) }}
+{% elif has_filters %}
+<div class="empty-state empty-state--panel">
+  <span class="empty-state__icon">{{ icon('search', 28) }}</span>
+  <h2 class="empty-state__title">Tidak ada pesanan yang cocok</h2>
+  <p class="empty-state__text">Kata kunci atau filter tidak menemukan pesanan. Coba lebih longgar atau reset filter.</p>
+  <a class="btn btn--primary" href="/admin/pesanan">Reset Filter</a>
+</div>
+{% else %}
+<div class="empty-state empty-state--panel">
+  <span class="empty-state__icon">{{ icon('clipboard', 28) }}</span>
+  <h2 class="empty-state__title">Belum ada pesanan masuk</h2>
+  <p class="empty-state__text">Pesanan yang dibuat dealer akan tampil di sini untuk diproses.</p>
+  <a class="btn btn--ghost" href="/admin">{{ icon('arrow-left', 18) }} Kembali ke Dashboard</a>
+</div>
+{% endif %}
+{% endblock %}

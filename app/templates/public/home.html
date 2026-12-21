@@ -1,0 +1,178 @@
+{% extends "public_base.html" %}
+{% from "_macros.html" import icon, eta_board %}
+{% block title %}Arai PartTrack — Pesan Suku Cadang Helm, ETA Terukur{% endblock %}
+{% block meta_description %}Arai PartTrack membantu dealer memesan suku cadang helm Arai, melihat estimasi ETA berbasis Random Forest, dan melacak status pesanan. Proyek kuliah, bukan situs resmi Arai.{% endblock %}
+{% block content %}
+
+  {# ============================== HERO ============================== #}
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow">Pit-Wall Dossier <span class="eyebrow__sep">/</span> No. 01</p>
+        <h1 class="display" id="hero-title">
+          Suku cadang tepat.<br>
+          <span class="display__accent">ETA terukur.</span>
+        </h1>
+        <p class="hero__lead">
+          Arai PartTrack menyatukan katalog suku cadang helm Arai, estimasi waktu tiba berbasis
+          <em>Random Forest</em>, dan pelacakan status pesanan dalam satu papan kerja untuk dealer
+          dan distributor.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary btn--lg" href="/lacak">{{ icon('search', 18) }} Lacak Pesanan</a>
+          <a class="btn btn--ghost btn--lg" href="/masuk">{{ icon('lock', 18) }} Masuk Dealer / Admin</a>
+        </div>
+        <dl class="hero__stats" aria-label="Ringkasan sistem">
+          <div><dt>Model helm</dt><dd>06</dd></div>
+          <div><dt>Part dummy</dt><dd>24</dd></div>
+          <div><dt>Data latih</dt><dd>2.000</dd></div>
+          <div><dt>Target MAE</dt><dd>&minus;15%</dd></div>
+        </dl>
+      </div>
+
+      <div class="hero__visual" aria-label="Contoh tampilan Papan ETA">
+        <div class="hero__plate">
+          <div class="plate__corner plate__corner--tl" aria-hidden="true">FIG. 01</div>
+          <div class="plate__corner plate__corner--br" aria-hidden="true">SKALA HARI</div>
+          <img class="hero__helmet" src="{{ helmet_image('RX-7V EVO') }}" width="900" height="900" alt="Helm full-face Arai RX-7V EVO warna gunmetal" fetchpriority="high">
+          <div class="hero__board">
+            {{ eta_board(14, 9, 19, sample_eta_tanggal, "Gudang Distributor", false, "Contoh tampilan", false, "lg", "Random Forest") }}
+          </div>
+          <p class="hero__caption">Ilustrasi tampilan Papan ETA — bukan prediksi aktual pesanan Anda.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ============================== CARA KERJA ============================== #}
+  <section class="section section--paper" aria-labelledby="how-title">
+    <div class="container">
+      <header class="section__head">
+        <p class="eyebrow">Alur kerja <span class="eyebrow__sep">/</span> 4 langkah</p>
+        <h2 class="section__title" id="how-title">Dari katalog ke pelacakan, tanpa tebak-tebakan.</h2>
+      </header>
+      <ol class="steps-grid">
+        <li class="step-card">
+          <span class="step-card__num">01</span>
+          <h3 class="step-card__title">Pilih part &amp; jumlah</h3>
+          <p>Dealer menyaring katalog berdasarkan nama, model helm, kategori, dan ketersediaan stok.</p>
+        </li>
+        <li class="step-card">
+          <span class="step-card__num">02</span>
+          <h3 class="step-card__title">Lihat ETA &amp; rentangnya</h3>
+          <p>Model memperhitungkan sumber pasokan, stok, antrean, jumlah, dan bulan; tampil dalam hitungan milidetik.</p>
+        </li>
+        <li class="step-card">
+          <span class="step-card__num">03</span>
+          <h3 class="step-card__title">Pesan &amp; pantau status</h3>
+          <p>Pesanan mendapat kode lacak acak. Admin memperbarui status dan dealer menerima notifikasi dalam aplikasi.</p>
+        </li>
+        <li class="step-card">
+          <span class="step-card__num">04</span>
+          <h3 class="step-card__title">Lacak tanpa data pribadi</h3>
+          <p>Cukup kode <code>ART-XXXXXXXX</code> untuk melihat status dan ETA. Nama pelanggan dan dealer tidak ditampilkan.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  {# ============================== GALERI HELM ============================== #}
+  <section class="section section--surface" aria-labelledby="helm-title" id="helm">
+    <div class="container">
+      <header class="section__head section__head--split">
+        <div>
+          <p class="eyebrow">Katalog model <span class="eyebrow__sep">/</span> Helm Arai</p>
+          <h2 class="section__title" id="helm-title">Enam model, satu sistem suku cadang.</h2>
+        </div>
+        <p class="section__intro">Setiap model memiliki empat kategori part: Visor, Cheek Pad, Interior Liner, dan Mekanisme Visor. Foto produk untuk keperluan akademik non-komersial.</p>
+      </header>
+      <ul class="helmet-grid" role="list">
+        {% for model in helmet_models %}
+        <li class="helmet-card">
+          <figure class="helmet-card__figure">
+            <span class="helmet-card__code" aria-hidden="true">M/{{ model.kode }}</span>
+            <img class="helmet-card__img" src="{{ helmet_image(model.nama) }}" width="900" height="900" alt="{{ model.alt }}" loading="lazy" decoding="async">
+          </figure>
+          <div class="helmet-card__body">
+            <p class="helmet-card__type">{{ model.tipe }}</p>
+            <h3 class="helmet-card__name">{{ model.nama }}</h3>
+            <p class="helmet-card__tagline">{{ model.tagline }}</p>
+            <p class="helmet-card__desc">{{ model.ringkasan }}</p>
+            <ul class="helmet-card__parts" role="list" aria-label="Kategori part tersedia">
+              <li>Visor</li><li>Cheek Pad</li><li>Interior Liner</li><li>Mekanisme Visor</li>
+            </ul>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {# ============================== MODEL AI ============================== #}
+  <section class="section section--ink" aria-labelledby="model-title" id="model">
+    <div class="container model-teaser">
+      <div class="model-teaser__copy">
+        <p class="eyebrow eyebrow--light">Metode AI <span class="eyebrow__sep">/</span> Regresi ETA</p>
+        <h2 class="section__title section__title--light" id="model-title">Random Forest diadu dengan baseline median.</h2>
+        <p>Model memprediksi jumlah hari hingga part tiba dari kategori, model helm, sumber pasokan, jumlah, stok, antrean, dan bulan. Pembandingnya adalah median lama tunggu per sumber pasokan yang dihitung hanya dari data latih.</p>
+        <ul class="check-list" role="list">
+          <li>{{ icon('check', 16) }} 2.000 baris data sintetis deterministik (seed 42), split 80:20.</li>
+          <li>{{ icon('check', 16) }} Rentang ETA diambil dari persentil 10–90 prediksi antar-pohon.</li>
+          <li>{{ icon('check', 16) }} Target: MAE model minimal 15% lebih rendah dari baseline.</li>
+          <li>{{ icon('check', 16) }} Jika artefak gagal dimuat, sistem memakai median per sumber dan melabelinya <strong>“bukan prediksi AI”</strong>.</li>
+        </ul>
+        <p class="model-teaser__caveat">{{ icon('alert', 16) }} Data sintetis hanya membuktikan pipeline berjalan dan model menangkap pola buatan — bukan klaim akurasi di dunia nyata.</p>
+      </div>
+      <div class="metric-panel" aria-label="Ringkasan evaluasi model">
+        {% if metrics and metrics.mae_model is defined and metrics.mae_baseline %}
+        <div class="metric-panel__head">
+          <span class="mono-label">EVALUASI / TEST SET</span>
+          <span class="chip {{ 'chip--ai' if model_available else 'chip--accent' }}">{{ model_label }}</span>
+        </div>
+        <div class="metric-bars">
+          <div class="metric-bar">
+            <div class="metric-bar__top"><span>MAE Random Forest</span><strong>{{ metrics.mae_model|desimal(2) }} hari</strong></div>
+            <div class="metric-bar__track"><span class="metric-bar__fill metric-bar__fill--accent" style="width: {{ [((metrics.mae_model / metrics.mae_baseline * 100) | round(1)), 2]|max }}%"></span></div>
+          </div>
+          <div class="metric-bar">
+            <div class="metric-bar__top"><span>MAE baseline median</span><strong>{{ metrics.mae_baseline|desimal(2) }} hari</strong></div>
+            <div class="metric-bar__track"><span class="metric-bar__fill" style="width: 100%"></span></div>
+          </div>
+        </div>
+        <dl class="metric-panel__grid">
+          <div><dt>Penurunan MAE</dt><dd class="metric-big">{{ metrics.mae_improvement_pct|persen }}</dd></div>
+          <div><dt>Galat ≤ 5 hari</dt><dd class="metric-big">{{ metrics.within5_model_pct|persen }}</dd></div>
+          <div><dt>R² model</dt><dd class="metric-big">{{ metrics.r2_model|desimal(3) }}</dd></div>
+          <div><dt>Target ≥ 15%</dt><dd class="metric-big">{{ "Tercapai" if metrics.target_mae_15_persen else "Belum" }}</dd></div>
+        </dl>
+        <p class="metric-panel__foot">Baseline: median Gudang Distributor {{ metrics.baseline_median_per_sumber["Gudang Distributor"]|desimal(0) }} hari · Pabrik Jepang {{ metrics.baseline_median_per_sumber["Pabrik Jepang"]|desimal(0) }} hari. Detail lengkap tersedia untuk admin di halaman Model AI.</p>
+        {% else %}
+        <div class="metric-panel__head">
+          <span class="mono-label">EVALUASI / TEST SET</span>
+          <span class="chip chip--accent">{{ model_label }}</span>
+        </div>
+        <p>Metrik model belum tersedia. Sistem saat ini memakai fallback median per sumber pasokan dan menandai hasilnya sebagai <strong>“bukan prediksi AI”</strong>.</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  {# ============================== CTA LACAK ============================== #}
+  <section class="section section--paper cta-band" aria-labelledby="cta-title">
+    <div class="container cta-band__inner">
+      <div>
+        <p class="eyebrow">Lacak publik</p>
+        <h2 class="section__title" id="cta-title">Punya kode lacak? Cek status pesanan di sini.</h2>
+        <p class="section__intro">Masukkan kode <code>ART-XXXXXXXX</code> dari bukti pesanan. Halaman lacak hanya menampilkan status, ETA, dan riwayat status — tanpa nama pelanggan, dealer, atau email.</p>
+      </div>
+      <form class="track-quick" method="get" action="/lacak">
+        <label class="field__label" for="quick-kode">Kode lacak</label>
+        <div class="track-quick__row">
+          <input class="input input--mono" id="quick-kode" name="kode" type="text" maxlength="32" placeholder="ART-XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+          <button type="submit" class="btn btn--primary">{{ icon('search', 18) }} Lacak</button>
+        </div>
+        <p class="field__hint">Contoh format: ART-7KX9M2QP</p>
+      </form>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, pagination %}
+{% block title %}Kelola Part · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Admin <span class="eyebrow__sep">/</span> CRUD suku cadang</p>
+    <h1 class="page-title">Kelola part.</h1>
+    <p class="page-lead">Tambah, cari, ubah, dan hapus suku cadang. Identitas part adalah kombinasi nama, kategori, dan model helm.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/admin">{{ icon('arrow-left', 18) }} Dashboard</a>
+    <a class="btn btn--primary" href="/admin/part/baru">{{ icon('plus', 18) }} Tambah Part</a>
+  </div>
+</header>
+
+<section class="filter-panel" aria-label="Filter part">
+  <form method="get" action="/admin/part" class="filter-form filter-form--3">
+    <div class="field filter-form__search">
+      <label class="field__label" for="p-q">Cari part</label>
+      <div class="input-icon">
+        <span class="input-icon__glyph" aria-hidden="true">{{ icon('search', 18) }}</span>
+        <input class="input" id="p-q" name="q" type="search" value="{{ filters.q }}" placeholder="Nama, model, atau deskripsi" maxlength="80" autocomplete="off">
+      </div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="p-model">Model helm</label>
+      <select class="select" id="p-model" name="model_helm">
+        <option value="">Semua model</option>
+        {% for m in models %}<option value="{{ m }}" {{ 'selected' if filters.model_helm == m }}>{{ m }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="p-kategori">Kategori</label>
+      <select class="select" id="p-kategori" name="kategori">
+        <option value="">Semua kategori</option>
+        {% for k in categories %}<option value="{{ k }}" {{ 'selected' if filters.kategori == k }}>{{ k }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="p-sumber">Sumber pasokan</label>
+      <select class="select" id="p-sumber" name="sumber_pasokan">
+        <option value="">Semua sumber</option>
+        {% for s in sources %}<option value="{{ s }}" {{ 'selected' if filters.sumber_pasokan == s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-form__actions">
+      <button type="submit" class="btn btn--primary">{{ icon('filter', 18) }} Terapkan</button>
+      {% if has_filters %}<a class="btn btn--ghost" href="/admin/part">Reset</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<div class="result-bar">
+  <p class="result-bar__count">
+    {% if pager.total %}Menampilkan <strong>{{ pager.start + 1 }}–{{ pager.end }}</strong> dari <strong>{{ pager.total }}</strong> part{% else %}0 part ditemukan{% endif %}
+    {% if has_filters %}<span class="tag tag--outline">Filter aktif</span>{% endif %}
+  </p>
+  <p class="result-bar__hint">{{ icon('info', 15) }} Part yang sudah dipakai pada pesanan tidak dapat dihapus; ubah datanya atau sesuaikan stok.</p>
+</div>
+
+{% if parts %}
+<section class="panel panel--flush" aria-label="Daftar part">
+  <div class="table-wrap">
+    <table class="table table--parts">
+      <caption class="sr-only">Daftar part, halaman {{ pager.page }} dari {{ pager.pages }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Part</th>
+          <th scope="col">Model &amp; kategori</th>
+          <th scope="col">Stok</th>
+          <th scope="col">Sumber pasokan</th>
+          <th scope="col">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for part in parts %}
+        <tr>
+          <td>
+            <span class="cell-strong">{{ part.nama }}</span>
+            <span class="cell-sub">P/{{ "%03d"|format(part.id) }}{% if part.deskripsi %} · {{ part.deskripsi }}{% endif %}</span>
+          </td>
+          <td>
+            <span class="cell-strong">{{ part.model_helm }}</span>
+            <span class="cell-sub">{{ part.kategori }}</span>
+          </td>
+          <td>
+            <span class="num cell-strong">{{ part.stok_distributor }} unit</span>
+            {% if part.stok_distributor == 0 %}<span class="cell-sub"><span class="tag tag--accent">Stok habis</span></span>{% else %}<span class="cell-sub">tersedia</span>{% endif %}
+          </td>
+          <td>{{ part.sumber_pasokan }}</td>
+          <td>
+            <div class="row-actions">
+              <a class="btn btn--ghost btn--sm" href="/admin/part/{{ part.id }}/ubah" aria-label="Ubah part {{ part.nama }}">{{ icon('edit', 15) }} Ubah</a>
+              <form method="post" action="/admin/part/{{ part.id }}/hapus" class="inline-form"
+                data-confirm
+                data-confirm-title="Hapus part “{{ part.nama }}”?"
+                data-confirm-text="Part “{{ part.nama }}” ({{ part.model_helm }} · {{ part.kategori }}) akan dihapus permanen. Penghapusan ditolak bila part sudah dipakai pada pesanan."
+                data-confirm-cta="Ya, hapus part">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn--danger-ghost btn--sm" aria-label="Hapus part {{ part.nama }}">{{ icon('trash', 15) }} Hapus</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{ pagination(pager, "/admin/part", filters) }}
+{% elif has_filters %}
+<div class="empty-state empty-state--panel">
+  <span class="empty-state__icon">{{ icon('search', 28) }}</span>
+  <h2 class="empty-state__title">Tidak ada part yang cocok</h2>
+  <p class="empty-state__text">Tidak ada part yang sesuai dengan kombinasi filter saat ini. Coba hapus salah satu filter atau gunakan kata kunci lain.</p>
+  <a class="btn btn--primary" href="/admin/part">Reset Filter</a>
+</div>
+{% else %}
+<div class="empty-state empty-state--panel">
+  <span class="empty-state__icon">{{ icon('box', 28) }}</span>
+  <h2 class="empty-state__title">Belum ada part terdaftar</h2>
+  <p class="empty-state__text">Tambahkan part pertama agar dealer dapat melihat katalog dan memesan. Setiap part membutuhkan nama, kategori, model helm, stok, dan sumber pasokan.</p>
+  <a class="btn btn--primary" href="/admin/part/baru">{{ icon('plus', 18) }} Tambah Part Pertama</a>
+</div>
+{% endif %}
+{% endblock %}

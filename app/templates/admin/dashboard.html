@@ -1,0 +1,204 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, status_badge %}
+{% block title %}Dashboard Admin · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Dashboard admin <span class="eyebrow__sep">/</span> Distributor</p>
+    <h1 class="page-title">Ringkasan operasi distributor.</h1>
+    <p class="page-lead">Pantau pesanan aktif, back-order, ketepatan ETA, dan kesehatan model AI dari satu layar.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/admin/laporan">{{ icon('chart', 18) }} Laporan</a>
+    <a class="btn btn--primary" href="/admin/pesanan">{{ icon('clipboard', 18) }} Kelola Pesanan</a>
+  </div>
+</header>
+
+{% if not model_available %}
+<div class="alert alert--warning" role="alert">
+  <span class="alert__icon" aria-hidden="true">{{ icon('alert', 18) }}</span>
+  <p class="alert__body">Model AI tidak tersedia saat ini. Sistem memakai fallback median per sumber pasokan dan menandai setiap estimasi sebagai <strong>“bukan prediksi AI”</strong>. <a href="/admin/model">Periksa halaman Model AI</a>.</p>
+</div>
+{% endif %}
+
+<section class="kpi-grid kpi-grid--wide" aria-label="Ringkasan operasional">
+  <a class="kpi-card" href="/admin/pesanan?status=Diterima">
+    <span class="kpi-card__top"><span class="kpi-card__label">Pesanan aktif</span><span class="kpi-card__icon">{{ icon('clipboard', 20) }}</span></span>
+    <span class="kpi-card__value">{{ active_count }}</span>
+    <span class="kpi-card__hint">dari {{ total_orders }} total pesanan</span>
+  </a>
+  <a class="kpi-card" href="/admin/pesanan">
+    <span class="kpi-card__top"><span class="kpi-card__label">Back-order aktif</span><span class="kpi-card__icon">{{ icon('clock', 20) }}</span></span>
+    <span class="kpi-card__value">{{ backorder_count }}</span>
+    <span class="kpi-card__hint">stok kurang, menunggu pasokan</span>
+  </a>
+  <a class="kpi-card" href="/admin/pesanan">
+    <span class="kpi-card__top"><span class="kpi-card__label">Tiba minggu ini</span><span class="kpi-card__icon">{{ icon('truck', 20) }}</span></span>
+    <span class="kpi-card__value">{{ arrivals_this_week }}</span>
+    <span class="kpi-card__hint">ETA minggu berjalan + sudah tiba</span>
+  </a>
+  <a class="kpi-card {{ 'kpi-card--attention' if stale_count > 0 }}" href="/admin/laporan">
+    <span class="kpi-card__top"><span class="kpi-card__label">Pesanan basi</span><span class="kpi-card__icon">{{ icon('alert', 20) }}</span></span>
+    <span class="kpi-card__value">{{ stale_count }}</span>
+    <span class="kpi-card__hint">aktif tanpa pembaruan &gt; 7 hari</span>
+  </a>
+  <a class="kpi-card" href="/admin/part">
+    <span class="kpi-card__top"><span class="kpi-card__label">Part terdaftar</span><span class="kpi-card__icon">{{ icon('box', 20) }}</span></span>
+    <span class="kpi-card__value">{{ part_count }}</span>
+    <span class="kpi-card__hint">6 model helm · 4 kategori</span>
+  </a>
+  <a class="kpi-card" href="/admin/laporan">
+    <span class="kpi-card__top"><span class="kpi-card__label">Dealer dengan pesanan</span><span class="kpi-card__icon">{{ icon('user', 20) }}</span></span>
+    <span class="kpi-card__value">{{ dealer_count }}</span>
+    <span class="kpi-card__hint">dealer aktif bertransaksi</span>
+  </a>
+</section>
+
+<div class="dash-grid">
+  <section class="panel panel--flush dash-orders" aria-labelledby="admin-recent-title">
+    <div class="panel__head panel__head--padded">
+      <div>
+        <p class="eyebrow">Pesanan terbaru</p>
+        <h2 class="panel__title" id="admin-recent-title">Semua dealer</h2>
+      </div>
+      <a class="link-arrow" href="/admin/pesanan">Kelola pesanan {{ icon('arrow-right', 16) }}</a>
+    </div>
+    {% if recent_orders %}
+    <div class="table-wrap">
+      <table class="table table--dash">
+        <thead>
+          <tr>
+            <th scope="col">Pesanan</th>
+            <th scope="col">Part</th>
+            <th scope="col">Status</th>
+            <th scope="col">ETA tiba</th>
+            <th scope="col"><span class="sr-only">Aksi</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td>
+              <a class="mono-link" href="/admin/pesanan/{{ order.id }}">{{ order.kode_lacak }}</a>
+              <span class="cell-sub">{{ order.dealer.nama if order.dealer else "—" }} · {{ order.tgl_pesan|waktu_relatif }}</span>
+            </td>
+            <td>
+              {% if order.part %}
+              <span class="cell-strong">{{ order.part.nama }}</span>
+              <span class="cell-sub">{{ order.part.model_helm }} · {{ order.qty_total }} unit</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ status_badge(order.status) }}</td>
+            <td>
+              <span class="num">{{ order.eta_tanggal|tanggal }}</span>
+              <span class="cell-sub">{{ order.eta_hari }} hari{% if order.is_backorder %} · back-order{% endif %}</span>
+            </td>
+            <td class="cell-action"><a class="icon-btn" href="/admin/pesanan/{{ order.id }}" aria-label="Kelola pesanan {{ order.kode_lacak }}">{{ icon('chevron-right', 18) }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-state__icon">{{ icon('clipboard', 28) }}</span>
+      <h3 class="empty-state__title">Belum ada pesanan</h3>
+      <p class="empty-state__text">Pesanan dari dealer akan muncul di sini setelah mereka membuat pesanan pertama.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="dash-side">
+    <section class="panel" aria-labelledby="model-snapshot-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Model AI</p>
+          <h2 class="panel__title" id="model-snapshot-title">Kinerja prediksi</h2>
+        </div>
+        <span class="chip {{ 'chip--ai' if model_available else 'chip--accent' }}">{{ "Prediksi AI" if model_available else "bukan prediksi AI" }}</span>
+      </div>
+      {% if model_metrics and model_metrics.mae_model is defined %}
+      <dl class="metric-panel__grid metric-panel__grid--compact">
+        <div><dt>MAE model</dt><dd class="metric-big">{{ model_metrics.mae_model|desimal(2) }} <span class="metric-unit">hari</span></dd></div>
+        <div><dt>MAE baseline</dt><dd class="metric-big">{{ model_metrics.mae_baseline|desimal(2) }} <span class="metric-unit">hari</span></dd></div>
+        <div><dt>Turun</dt><dd class="metric-big">{{ model_metrics.mae_improvement_pct|persen }}</dd></div>
+        <div><dt>Galat ≤ 5 hari</dt><dd class="metric-big">{{ model_metrics.within5_model_pct|persen }}</dd></div>
+      </dl>
+      <p class="panel__note">{{ icon('info', 15) }} Target MAE turun minimal 15%: <strong>{{ "tercapai" if model_metrics.target_mae_15_persen else "belum tercapai" }}</strong>. Data sintetis — bukan klaim akurasi dunia nyata.</p>
+      {% else %}
+      <p class="muted">Metrik model belum tersedia. Latih ulang model dari halaman Model AI.</p>
+      {% endif %}
+      <a class="btn btn--ghost btn--sm btn--block" href="/admin/model">{{ icon('cpu', 16) }} Buka Evaluasi Model</a>
+    </section>
+
+    <section class="panel" aria-labelledby="admin-status-title">
+      <div class="panel__head">
+        <div>
+          <p class="eyebrow">Distribusi</p>
+          <h2 class="panel__title" id="admin-status-title">Status pesanan</h2>
+        </div>
+        <span class="mono-label">{{ total_orders }} total</span>
+      </div>
+      {% if total_orders %}
+      <ul class="status-bars" role="list">
+        {% for name in ["Diterima", "Diproses", "Dikirim", "Tiba", "Dibatalkan"] %}
+        {% set count = status_counts.get(name, 0) %}
+        <li class="status-bars__row">
+          <div class="status-bars__top">
+            {{ status_badge(name) }}
+            <span class="num">{{ count }} <span class="muted">· {{ ((count / total_orders * 100) | round(0))|int }}%</span></span>
+          </div>
+          <div class="bar" aria-hidden="true"><span class="bar__fill bar__fill--{{ loop.index }}" style="width: {{ ((count / total_orders * 100) if total_orders else 0)|round(1) }}%"></span></div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">Belum ada data status.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="panel" aria-labelledby="stale-title">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Perlu tindak lanjut</p>
+      <h2 class="panel__title" id="stale-title">Pesanan aktif tanpa pembaruan &gt; 7 hari</h2>
+    </div>
+    <span class="tag {{ 'tag--accent' if stale_count > 0 else 'tag--outline' }}">{{ stale_count }} pesanan</span>
+  </div>
+  {% if stale_orders %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Kode lacak</th>
+          <th scope="col">Dealer</th>
+          <th scope="col">Part</th>
+          <th scope="col">Status</th>
+          <th scope="col">Aktivitas terakhir</th>
+          <th scope="col"><span class="sr-only">Aksi</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in stale_orders %}
+        <tr>
+          <td><a class="mono-link" href="/admin/pesanan/{{ order.id }}">{{ order.kode_lacak }}</a></td>
+          <td>{{ order.dealer.nama if order.dealer else "—" }}</td>
+          <td>{% if order.part %}{{ order.part.nama }}{% else %}—{% endif %}</td>
+          <td>{{ status_badge(order.status) }}</td>
+          <td>{{ order.last_activity_at|waktu }} <span class="cell-sub">{{ order.last_activity_at|waktu_relatif }}</span></td>
+          <td class="cell-action"><a class="icon-btn" href="/admin/pesanan/{{ order.id }}" aria-label="Tindak lanjuti pesanan {{ order.kode_lacak }}">{{ icon('chevron-right', 18) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="notice notice--success" role="status">
+    {{ icon('check', 18) }}
+    <p>Tidak ada pesanan aktif yang tertunda lebih dari 7 hari. Semua pesanan bergerak.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

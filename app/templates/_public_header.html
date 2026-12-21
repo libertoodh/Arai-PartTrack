@@ -1,0 +1,15 @@
+{% from "_macros.html" import brand, icon %}
+<header class="public-header">
+  <div class="container public-header__inner">
+    {{ brand('/') }}
+    <nav class="public-nav" aria-label="Navigasi utama">
+      <a class="public-nav__link {{ 'is-active' if current_path == '/' }}" href="/" {% if current_path == '/' %}aria-current="page"{% endif %}>Beranda</a>
+      <a class="public-nav__link {{ 'is-active' if current_path.startswith('/lacak') }}" href="/lacak" {% if current_path.startswith('/lacak') %}aria-current="page"{% endif %}>Lacak Pesanan</a>
+      {% if current_user %}
+      <a class="btn btn--primary btn--sm" href="{{ dashboard_url }}">{{ icon('chart', 16) }} Dashboard</a>
+      {% else %}
+      <a class="btn btn--primary btn--sm" href="/masuk">{{ icon('lock', 16) }} Masuk</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>

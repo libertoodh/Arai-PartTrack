@@ -1,0 +1,129 @@
+{% extends "public_base.html" %}
+{% from "_macros.html" import icon, order_eta_board, status_badge, timeline %}
+{% block title %}Lacak Pesanan · Arai PartTrack{% endblock %}
+{% block meta_description %}Lacak status dan estimasi ETA pesanan suku cadang helm Arai menggunakan kode lacak ART-XXXXXXXX. Tanpa data pribadi.{% endblock %}
+{% block head_extra %}{% if order %}<meta name="robots" content="noindex, nofollow">{% endif %}{% endblock %}
+{% block content %}
+<section class="track-hero">
+  <div class="container track-hero__inner">
+    <div>
+      <p class="eyebrow">Lacak publik <span class="eyebrow__sep">/</span> Tanpa data pribadi</p>
+      <h1 class="page-display">Lacak pesanan Anda.</h1>
+      <p class="track-hero__lead">Masukkan kode lacak <code>ART-XXXXXXXX</code> dari bukti pesanan. Kami hanya menampilkan status, ETA, dan riwayat status — tanpa nama pelanggan, dealer, email, atau catatan internal.</p>
+    </div>
+    <div class="track-card">
+      <form method="post" action="/lacak" class="form" novalidate>
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <div class="field">
+          <label class="field__label" for="kode">Kode lacak</label>
+          <input class="input input--mono input--uppercase" id="kode" name="kode" type="text" value="{{ kode_input }}" maxlength="32" placeholder="ART-XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="kode-hint">
+          <p class="field__hint" id="kode-hint">8 karakter huruf/angka setelah <code>ART-</code>, tanpa huruf I, O, dan angka 0, 1. Spasi dan huruf kecil disesuaikan otomatis.</p>
+        </div>
+        <button type="submit" class="btn btn--primary btn--lg btn--block">{{ icon('search', 18) }} Lacak Pesanan</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section section--paper track-result" aria-live="polite">
+  <div class="container">
+    {% if error_message %}
+    <div class="result-message result-message--error" role="alert">
+      <span class="result-message__icon" aria-hidden="true">{{ icon('alert', 22) }}</span>
+      <div>
+        <h2 class="result-message__title">{{ "Terlalu banyak percobaan" if retry_after is defined and retry_after else "Kode lacak tidak dapat diproses" }}</h2>
+        <p>{{ error_message }}</p>
+        {% if not_found %}
+        <ul class="result-message__tips" role="list">
+          <li>Periksa kembali urutan karakter kode lacak Anda.</li>
+          <li>Pastikan kode diawali <code>ART-</code> dan terdiri dari 8 karakter.</li>
+          <li>Kode lacak diberikan saat pesanan dibuat dan dapat diminta ulang ke dealer tempat Anda memesan.</li>
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if order %}
+    {% set reached = [] %}
+    {% for log in public_logs %}{% if log.status != 'Dibatalkan' and log.status not in reached %}{% set _ = reached.append(log.status) %}{% endif %}{% endfor %}
+    {% set cancelled = order.status == 'Dibatalkan' %}
+    <div class="result-head">
+      <div>
+        <p class="eyebrow">Hasil pelacakan</p>
+        <h2 class="result-head__code">
+          <span class="mono-code">{{ order.kode_lacak }}</span>
+          <button type="button" class="icon-btn js-only" data-copy="{{ order.kode_lacak }}" aria-label="Salin kode lacak {{ order.kode_lacak }}">{{ icon('copy', 18) }}</button>
+        </h2>
+      </div>
+      <a class="btn btn--ghost btn--sm" href="/lacak">{{ icon('arrow-left', 16) }} Lacak kode lain</a>
+    </div>
+
+    {% if cancelled %}
+    <div class="cancelled-banner" role="status">
+      {{ icon('x', 18) }}
+      <p><strong>Pesanan ini dibatalkan sebelum dikirim.</strong> ETA di samping tidak lagi berlaku. Hubungi dealer tempat Anda memesan bila membutuhkan informasi lebih lanjut.</p>
+    </div>
+    {% endif %}
+
+    <div class="track-grid">
+      <div class="track-grid__eta">
+        {{ order_eta_board(order, "lg") }}
+      </div>
+      <div class="panel track-status">
+        <div class="panel__head">
+          <h3 class="panel__title">Status pesanan</h3>
+          {{ status_badge(order.status) }}
+        </div>
+        <ol class="flow" aria-label="Tahapan pesanan">
+          {% for step in ["Diterima", "Diproses", "Dikirim", "Tiba"] %}
+          {% set is_done = step in reached %}
+          {% set is_current = order.status == step %}
+          <li class="flow__step {{ 'is-done' if is_done else '' }} {{ 'is-current' if is_current else '' }}">
+            <span class="flow__marker" aria-hidden="true">{% if is_done %}{{ icon('check', 14) }}{% else %}{{ loop.index }}{% endif %}</span>
+            <span class="flow__label">{{ step }}</span>
+            {% if is_current %}<span class="flow__sr">(status saat ini)</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+        <dl class="data-list">
+          <div><dt>Status saat ini</dt><dd>{{ order.status }}</dd></div>
+          <div><dt>Diperkirakan tiba</dt><dd>{{ order.eta_tanggal|tanggal_panjang }} <span class="muted">({{ order.eta_hari }} hari)</span></dd></div>
+          <div><dt>Pembaruan terakhir</dt><dd>{{ order.last_activity_at|waktu }}</dd></div>
+          {% if order.part %}
+          <div><dt>Item</dt><dd>{{ order.part.nama }} <span class="muted">· {{ order.qty_total }} unit</span></dd></div>
+          {% endif %}
+        </dl>
+        <p class="panel__note">{{ icon('shield', 15) }} Data pribadi seperti nama pelanggan, nama dealer, email, dan catatan internal tidak ditampilkan pada halaman lacak publik.</p>
+      </div>
+    </div>
+
+    <div class="track-history">
+      <div class="section__head section__head--tight">
+        <p class="eyebrow">Riwayat status</p>
+        <h3 class="panel__title">Perjalanan pesanan</h3>
+      </div>
+      {{ timeline(public_logs) }}
+    </div>
+    {% elif not error_message %}
+    <div class="track-info-grid">
+      <article class="info-card">
+        <span class="info-card__icon">{{ icon('search', 22) }}</span>
+        <h2 class="info-card__title">Di mana kode lacak saya?</h2>
+        <p>Kode lacak berformat <code>ART-XXXXXXXX</code> dan tercantum pada konfirmasi pesanan dari dealer. Kode dibuat acak dengan pustaka <code>secrets</code>, sehingga tidak dapat ditebak.</p>
+      </article>
+      <article class="info-card">
+        <span class="info-card__icon">{{ icon('shield', 22) }}</span>
+        <h2 class="info-card__title">Apa yang ditampilkan?</h2>
+        <p>Hanya status pesanan, estimasi waktu tiba, item yang dipesan, dan riwayat perubahan status. Nama pelanggan, dealer, email, dan catatan internal tidak pernah ditampilkan.</p>
+      </article>
+      <article class="info-card">
+        <span class="info-card__icon">{{ icon('clock', 22) }}</span>
+        <h2 class="info-card__title">Mengapa ada batas percobaan?</h2>
+        <p>Untuk mencegah penebakan kode secara massal, percobaan lacak dari satu jaringan dibatasi per jendela waktu. Jika terkena batas, tunggu sebentar lalu coba lagi.</p>
+      </article>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

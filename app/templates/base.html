@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f2ede2">
+  <title>{% block title %}{{ page_title }} · {{ app_name }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Arai PartTrack — sistem pemesanan suku cadang helm Arai untuk dealer dengan estimasi ETA Random Forest dan pelacakan status pesanan.{% endblock %}">
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/barlow-condensed-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/ibm-plex-sans-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/fonts/fonts.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/app.js" defer></script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#konten">Lewati ke konten utama</a>
+  {% block shell %}{% endblock %}
+  {% block dialogs %}{% endblock %}
+</body>
+</html>

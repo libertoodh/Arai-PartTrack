@@ -1,0 +1,65 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, pagination %}
+{% block title %}Notifikasi · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Notifikasi <span class="eyebrow__sep">/</span> Dalam aplikasi</p>
+    <h1 class="page-title">Kabar pesanan Anda.</h1>
+    <p class="page-lead">Setiap perubahan status atau pembaruan ETA pesanan dealer Anda dicatat di sini.</p>
+  </div>
+  <div class="page-head__actions">
+    {% if unread_total > 0 %}
+    <form method="post" action="/notifikasi/baca-semua">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn--primary">{{ icon('check', 18) }} Tandai Semua Dibaca ({{ unread_total }})</button>
+    </form>
+    {% else %}
+    <span class="tag tag--outline">{{ icon('check', 14) }} Semua sudah dibaca</span>
+    {% endif %}
+  </div>
+</header>
+
+{% if notifications %}
+<section class="notif-list" aria-label="Daftar notifikasi">
+  <ul class="notif-list__items" role="list">
+    {% for n in notifications %}
+    <li class="notif-card {{ 'is-unread' if not n.dibaca }}" data-notification>
+      <span class="notif-card__marker" aria-hidden="true"></span>
+      <div class="notif-card__body">
+        <div class="notif-card__meta">
+          {% if not n.dibaca %}
+          <span class="tag tag--unread">Belum dibaca</span>
+          {% else %}
+          <span class="tag tag--outline">Sudah dibaca</span>
+          {% endif %}
+          <time class="notif-card__time" datetime="{{ n.waktu|iso_waktu }}">{{ n.waktu|waktu }} <span class="muted">· {{ n.waktu|waktu_relatif }}</span></time>
+        </div>
+        <p class="notif-card__msg">{{ n.pesan }}</p>
+        <div class="notif-card__actions">
+          {% if n.order %}
+          <a class="btn btn--ghost btn--sm" href="/pesanan/{{ n.order_id }}">Lihat pesanan {{ icon('arrow-right', 15) }}</a>
+          {% endif %}
+          {% if not n.dibaca %}
+          <form method="post" action="/notifikasi/{{ n.id }}/baca">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="next" value="/notifikasi">
+            <button type="submit" class="btn btn--ghost btn--sm">{{ icon('check', 15) }} Tandai dibaca</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{{ pagination(pager, "/notifikasi") }}
+{% else %}
+<div class="empty-state empty-state--panel">
+  <span class="empty-state__icon">{{ icon('bell', 28) }}</span>
+  <h2 class="empty-state__title">Belum ada notifikasi</h2>
+  <p class="empty-state__text">Notifikasi akan muncul ketika pesanan dibuat, statusnya berubah, atau ETA diperbarui oleh admin.</p>
+  <a class="btn btn--primary" href="/katalog">{{ icon('box', 18) }} Lihat Katalog</a>
+</div>
+{% endif %}
+{% endblock %}

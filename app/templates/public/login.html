@@ -1,0 +1,78 @@
+{% extends "public_base.html" %}
+{% from "_macros.html" import icon, field_error %}
+{% block title %}Masuk · Arai PartTrack{% endblock %}
+{% block content %}
+<section class="login-section">
+  <div class="container login-grid">
+    <aside class="login-aside" aria-label="Informasi akses">
+      <p class="eyebrow eyebrow--light">Pit-Wall Access <span class="eyebrow__sep">/</span> 01</p>
+      <p class="login-aside__display">PADDOCK<br><span>ACCESS.</span></p>
+      <p class="login-aside__lead">Satu pintu masuk untuk dua peran. Dealer memesan dan memantau; admin distributor mengelola part, status, laporan, dan model.</p>
+      <ul class="login-aside__list" role="list">
+        <li><span class="login-aside__num">A</span><div><strong>Dealer</strong><p>Katalog, estimasi ETA, buat pesanan, notifikasi, dan pembatalan sebelum dikirim.</p></div></li>
+        <li><span class="login-aside__num">B</span><div><strong>Admin distributor</strong><p>CRUD part, pembaruan status, laporan CSV, evaluasi model, dan latih ulang.</p></div></li>
+      </ul>
+      <p class="login-aside__fine">{{ icon('shield', 15) }} Password disimpan sebagai hash PBKDF2-HMAC-SHA256 dengan salt acak. Jangan gunakan password pribadi pada akun demo.</p>
+    </aside>
+
+    <div class="login-main">
+      <div class="login-card">
+        <header class="login-card__head">
+          <p class="eyebrow">Formulir masuk</p>
+          <h1 class="login-card__title">Masuk ke papan kerja Anda.</h1>
+          <p class="login-card__sub">Gunakan email dan password akun Arai PartTrack. Dashboard yang terbuka mengikuti peran akun.</p>
+        </header>
+
+        {% if error_message %}
+        <div class="alert alert--error" role="alert">
+          <span class="alert__icon" aria-hidden="true">{{ icon('alert', 18) }}</span>
+          <p class="alert__body">{{ error_message }}</p>
+        </div>
+        {% endif %}
+
+        <form method="post" action="/masuk" class="form" data-login-form>
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+          <div class="field {{ 'has-error' if errors.get('email') }}">
+            <label class="field__label" for="email">Email</label>
+            <input class="input" id="email" name="email" type="email" value="{{ email }}" autocomplete="username" inputmode="email" placeholder="nama@arai-parttrack.id" required maxlength="160"
+              {% if errors.get('email') %}aria-invalid="true" aria-describedby="err-email"{% endif %}>
+            {{ field_error(errors, "email") }}
+          </div>
+          <div class="field {{ 'has-error' if errors.get('password') }}">
+            <label class="field__label" for="password">Password</label>
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password" required
+              {% if errors.get('password') %}aria-invalid="true" aria-describedby="err-password"{% endif %}>
+            {{ field_error(errors, "password") }}
+          </div>
+          <button type="submit" class="btn btn--primary btn--lg btn--block" data-submit-label="Memeriksa…">{{ icon('lock', 18) }} Masuk ke Dashboard</button>
+        </form>
+
+        {% if accounts %}
+        <section class="demo-box" aria-labelledby="demo-title">
+          <div class="demo-box__head">
+            <h2 class="demo-box__title" id="demo-title">Akun demo</h2>
+            <span class="tag tag--outline">Data dummy</span>
+          </div>
+          <p class="demo-box__hint">Pilih akun untuk mengisi formulir secara otomatis, atau salin kredensialnya secara manual.</p>
+          <ul class="demo-list" role="list">
+            {% for account in accounts %}
+            <li class="demo-account">
+              <div class="demo-account__info">
+                <span class="demo-account__role">{{ account.role }}</span>
+                <code class="demo-account__cred">{{ account.email }}</code>
+                <code class="demo-account__cred demo-account__cred--pw">{{ account.password }}</code>
+              </div>
+              <button type="button" class="btn btn--ghost btn--sm js-only" data-demo-email="{{ account.email }}" data-demo-password="{{ account.password }}">Isi otomatis</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <p class="fineprint">Akun demo hanya untuk penilaian proyek. Jangan dipakai di lingkungan produksi dengan data nyata.</p>
+        </section>
+        {% endif %}
+      </div>
+      <p class="login-back"><a href="/">{{ icon('arrow-left', 16) }} Kembali ke beranda</a> · <a href="/lacak">Lacak pesanan tanpa masuk</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

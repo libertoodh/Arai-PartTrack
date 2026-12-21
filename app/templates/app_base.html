@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import brand, icon, flash_list, nav_links, user_block %}
+{% block body_class %}site site--app{% endblock %}
+{% block shell %}
+{% set role = current_user.role %}
+<div class="app-shell">
+  <dialog class="app-sidebar" id="nav-drawer" aria-label="Menu navigasi aplikasi">
+    <div class="app-sidebar__head">
+      {{ brand(dashboard_url) }}
+      <button type="button" class="icon-btn app-sidebar__close js-only" data-dialog-close aria-label="Tutup menu">{{ icon('close', 20) }}</button>
+    </div>
+    <div class="app-sidebar__role">
+      <span class="mono-label">Sesi aktif</span>
+      <span class="role-stamp">{{ "Admin Distributor" if role == "admin" else "Dealer" }}</span>
+    </div>
+    {{ nav_links(role, current_path, unread_count) }}
+    <div class="app-sidebar__foot">
+      {{ user_block(current_user, csrf_token) }}
+      <p class="app-sidebar__note">Proyek kuliah UAS AI dalam Bisnis · bukan situs resmi Arai.</p>
+    </div>
+  </dialog>
+  <div class="app-body">
+    <div class="app-mobilebar">
+      {{ brand(dashboard_url, true) }}
+      <button type="button" class="btn btn--ghost btn--sm js-only" data-dialog-open="nav-drawer" aria-controls="nav-drawer" aria-expanded="false">{{ icon('menu', 18) }} Menu</button>
+    </div>
+    <main id="konten" tabindex="-1" class="app-main">
+      {{ flash_list(flashes) }}
+      {% block content %}{% endblock %}
+      <footer class="app-footer">
+        <p>{{ icon('info', 14) }} <strong>ETA adalah perkiraan, bukan jaminan waktu tiba.</strong> Proyek kuliah UAS AI dalam Bisnis — bukan situs resmi Arai dan tidak berafiliasi dengan Arai Helmet Ltd.</p>
+        <p class="fineprint">Foto produk helm: Why Arai UK / Arai Helmet Europe, penggunaan akademik non-komersial. Seluruh data pada sistem ini adalah data dummy.</p>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+  <form method="post" action="" data-confirm-form>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <div class="confirm-dialog__body">
+      <div class="confirm-dialog__top">
+        <span class="confirm-dialog__icon" aria-hidden="true">{{ icon('alert', 22) }}</span>
+        <div>
+          <p class="eyebrow">Konfirmasi tindakan</p>
+          <h2 class="confirm-dialog__title" id="confirm-title" data-confirm-title>Konfirmasi tindakan</h2>
+        </div>
+      </div>
+      <p class="confirm-dialog__text" id="confirm-desc" data-confirm-desc></p>
+      <div class="field confirm-dialog__note" data-confirm-note-field hidden>
+        <label class="field__label" for="confirm-note" data-confirm-note-label>Catatan (opsional)</label>
+        <textarea class="textarea" id="confirm-note" name="catatan" rows="3" maxlength="300" disabled></textarea>
+      </div>
+    </div>
+    <div class="confirm-dialog__actions">
+      <button type="button" class="btn btn--ghost" data-dialog-close autofocus>Batal</button>
+      <button type="submit" class="btn btn--danger" data-confirm-submit>Ya, lanjutkan</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

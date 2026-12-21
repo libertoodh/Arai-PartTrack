@@ -1,0 +1,265 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Evaluasi Model AI · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Admin <span class="eyebrow__sep">/</span> Evaluasi model AI</p>
+    <h1 class="page-title">Random Forest vs baseline median.</h1>
+    <p class="page-lead">Evaluasi regresi ETA pada data sintetis 2.000 baris: MAE, persentase galat ≤ 5 hari, R², contoh benar &amp; salah, dan latih ulang deterministik.</p>
+  </div>
+  <div class="page-head__actions">
+    <form method="post" action="/admin/model/latih-ulang" data-submit-form>
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn--primary" data-submit-label="Melatih model…">{{ icon('refresh', 18) }} Latih Ulang Model</button>
+    </form>
+    <a class="btn btn--ghost" href="/admin">{{ icon('arrow-left', 18) }} Dashboard</a>
+  </div>
+</header>
+
+{% if not status.model_available %}
+<div class="alert alert--warning" role="alert">
+  <span class="alert__icon" aria-hidden="true">{{ icon('alert', 18) }}</span>
+  <div class="alert__body">
+    <p><strong>Model AI tidak aktif — sistem sedang memakai fallback, bukan prediksi AI.</strong></p>
+    <p>Jika artefak model hilang atau rusak, estimasi memakai median lama tunggu per sumber pasokan: Gudang Distributor <strong>{{ fallback_medians["Gudang Distributor"]|desimal(0) }} hari</strong>, Pabrik Jepang <strong>{{ fallback_medians["Pabrik Jepang"]|desimal(0) }} hari</strong>. Setiap hasil diberi label <strong>“bukan prediksi AI”</strong> dan tanpa rentang prediksi. Gunakan tombol <em>Latih Ulang Model</em> untuk membangun kembali artefak.</p>
+  </div>
+</div>
+{% endif %}
+
+{% if metrics and metrics.mae_model is defined %}
+{% set m = metrics %}
+<section class="kpi-grid kpi-grid--wide" aria-label="Metrik evaluasi model">
+  <article class="kpi-card kpi-card--feature">
+    <span class="kpi-card__top"><span class="kpi-card__label">MAE Random Forest</span><span class="kpi-card__icon">{{ icon('cpu', 20) }}</span></span>
+    <span class="kpi-card__value">{{ m.mae_model|desimal(3) }} <span class="kpi-card__unit">hari</span></span>
+    <span class="kpi-card__hint">semakin kecil semakin baik</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">MAE baseline</span><span class="kpi-card__icon">{{ icon('chart', 20) }}</span></span>
+    <span class="kpi-card__value">{{ m.mae_baseline|desimal(3) }} <span class="kpi-card__unit">hari</span></span>
+    <span class="kpi-card__hint">median per sumber dari data latih</span>
+  </article>
+  <article class="kpi-card {{ 'kpi-card--feature' if m.target_mae_15_persen else 'kpi-card--attention' }}">
+    <span class="kpi-card__top"><span class="kpi-card__label">Penurunan MAE</span><span class="kpi-card__icon">{{ icon('chart', 20) }}</span></span>
+    <span class="kpi-card__value">{{ m.mae_improvement_pct|persen }}</span>
+    <span class="kpi-card__hint">target ≥ 15%: <strong>{{ "Tercapai" if m.target_mae_15_persen else "Belum tercapai" }}</strong></span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">Galat ≤ 5 hari</span><span class="kpi-card__icon">{{ icon('check', 20) }}</span></span>
+    <span class="kpi-card__value">{{ m.within5_model_pct|persen }}</span>
+    <span class="kpi-card__hint">baseline: {{ m.within5_baseline_pct|persen }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">R² model</span><span class="kpi-card__icon">{{ icon('chart', 20) }}</span></span>
+    <span class="kpi-card__value">{{ m.r2_model|desimal(3) }}</span>
+    <span class="kpi-card__hint">baseline: {{ m.r2_baseline|desimal(3) }}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-card__top"><span class="kpi-card__label">Data evaluasi</span><span class="kpi-card__icon">{{ icon('clipboard', 20) }}</span></span>
+    <span class="kpi-card__value">{{ m.n_rows|angka }}</span>
+    <span class="kpi-card__hint">{{ m.n_train|angka }} latih · {{ m.n_test|angka }} uji (80:20)</span>
+  </article>
+</section>
+
+<div class="report-grid model-grid">
+  <section class="panel" aria-labelledby="mae-compare-title">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Perbandingan</p>
+        <h2 class="panel__title" id="mae-compare-title">MAE model vs baseline</h2>
+      </div>
+      <span class="tag {{ 'tag--outline' if m.target_mae_15_persen else 'tag--accent' }}">Target ≥ 15%: {{ "tercapai" if m.target_mae_15_persen else "belum" }}</span>
+    </div>
+    <div class="metric-bars metric-bars--lg">
+      <div class="metric-bar">
+        <div class="metric-bar__top"><span>Random Forest</span><strong>{{ m.mae_model|desimal(3) }} hari</strong></div>
+        <div class="metric-bar__track"><span class="metric-bar__fill metric-bar__fill--accent" style="width: {{ [((m.mae_model / m.mae_baseline * 100) | round(1)), 1]|max }}%"></span></div>
+      </div>
+      <div class="metric-bar">
+        <div class="metric-bar__top"><span>Baseline median per sumber</span><strong>{{ m.mae_baseline|desimal(3) }} hari</strong></div>
+        <div class="metric-bar__track"><span class="metric-bar__fill" style="width: 100%"></span></div>
+      </div>
+    </div>
+    <div class="metric-bars">
+      <div class="metric-bar">
+        <div class="metric-bar__top"><span>Prediksi galat ≤ 5 hari — model</span><strong>{{ m.within5_model_pct|persen }}</strong></div>
+        <div class="metric-bar__track"><span class="metric-bar__fill metric-bar__fill--accent" style="width: {{ m.within5_model_pct|round(1) }}%"></span></div>
+      </div>
+      <div class="metric-bar">
+        <div class="metric-bar__top"><span>Prediksi galat ≤ 5 hari — baseline</span><strong>{{ m.within5_baseline_pct|persen }}</strong></div>
+        <div class="metric-bar__track"><span class="metric-bar__fill" style="width: {{ m.within5_baseline_pct|round(1) }}%"></span></div>
+      </div>
+    </div>
+    <p class="panel__note">{{ icon('alert', 15) }} Data sintetis hanya membuktikan pipeline berjalan dan model menangkap pola buatan; angka ini bukan klaim akurasi di dunia nyata.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="config-title">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Konfigurasi</p>
+        <h2 class="panel__title" id="config-title">Pelatihan &amp; baseline</h2>
+      </div>
+      <span class="chip {{ 'chip--ai' if status.model_available else 'chip--accent' }}">{{ status.label }}</span>
+    </div>
+    <dl class="data-list">
+      <div><dt>Algoritma</dt><dd>{{ m.algoritma }}</dd></div>
+      <div><dt>Jumlah pohon</dt><dd class="num">{{ m.n_estimators }}</dd></div>
+      <div><dt>min_samples_leaf / max_features</dt><dd class="num">{{ m.min_samples_leaf }} / {{ m.max_features }}</dd></div>
+      <div><dt>Random state</dt><dd class="num">{{ m.random_state }}</dd></div>
+      <div><dt>Pembagian data</dt><dd class="num">{{ m.n_train }} latih : {{ m.n_test }} uji (test_size {{ m.test_size }})</dd></div>
+      <div><dt>Median Gudang Distributor</dt><dd class="num">{{ m.baseline_median_per_sumber["Gudang Distributor"]|desimal(1) }} hari</dd></div>
+      <div><dt>Median Pabrik Jepang</dt><dd class="num">{{ m.baseline_median_per_sumber["Pabrik Jepang"]|desimal(1) }} hari</dd></div>
+      <div><dt>Median global (baseline)</dt><dd class="num">{{ m.baseline_global_median|desimal(1) }} hari</dd></div>
+      <div><dt>Versi model</dt><dd><span class="mono-code">{{ m.versi_model }}</span></dd></div>
+      <div><dt>Dilatih pada</dt><dd>{{ m.trained_at|iso_waktu }}</dd></div>
+      <div><dt>Durasi latih</dt><dd class="num">{{ m.durasi_latih_detik|desimal(2) }} detik</dd></div>
+    </dl>
+    <p class="panel__note">{{ icon('info', 15) }} Baseline dihitung <strong>hanya dari data latih</strong> (median <code>hari</code> per sumber pasokan). Fitur model: kategori, model helm, sumber pasokan, qty, stok, antrean, bulan.</p>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="importance-title">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Interpretasi</p>
+      <h2 class="panel__title" id="importance-title">Kepentingan fitur (feature importance)</h2>
+    </div>
+    <span class="mono-label">7 fitur</span>
+  </div>
+  {% if importances %}
+  <ul class="importance-list" role="list">
+    {% for item in importances %}
+    {% set pct = ((item.importance / max_importance * 100) | round(1)) %}
+    <li class="importance-row">
+      <div class="importance-row__top">
+        <span class="importance-row__label">{{ item.fitur }}</span>
+        <span class="num importance-row__value">{{ item.importance|persen }}</span>
+      </div>
+      <div class="bar bar--wide" aria-hidden="true"><span class="bar__fill bar__fill--1" style="width: {{ pct }}%"></span></div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="panel__note">{{ icon('info', 15) }} Nilai adalah kontribusi fitur terhadap penurunan impurity pada model Random Forest; batang diskalakan terhadap fitur terpenting.</p>
+  {% else %}
+  <p class="muted">Data feature importance tidak tersedia pada metrics.json.</p>
+  {% endif %}
+</section>
+
+{% macro example_table(rows, kind) %}
+<div class="table-wrap">
+  <table class="table table--examples">
+    <caption class="sr-only">{{ "Contoh prediksi dengan galat terkecil" if kind == "benar" else "Contoh prediksi dengan galat terbesar" }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Kategori</th>
+        <th scope="col">Model helm</th>
+        <th scope="col">Sumber</th>
+        <th scope="col">Qty</th>
+        <th scope="col">Stok</th>
+        <th scope="col">Antrean</th>
+        <th scope="col">Bulan</th>
+        <th scope="col">Aktual</th>
+        <th scope="col">Prediksi</th>
+        <th scope="col">Selisih</th>
+        <th scope="col">Galat |selisih|</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="num">{{ loop.index }}</td>
+        <td>{{ row.kategori }}</td>
+        <td>{{ row.model_helm }}</td>
+        <td>{{ row.sumber_pasokan }}</td>
+        <td class="num">{{ row.qty }}</td>
+        <td class="num">{{ row.stok }}</td>
+        <td class="num">{{ row.antrean }}</td>
+        <td class="num">{{ row.bulan }}</td>
+        <td class="num">{{ row.aktual|desimal(1) }}</td>
+        <td class="num">{{ row.prediksi|desimal(2) }}</td>
+        <td class="num">{{ "%+.2f"|format(row.selisih) }}</td>
+        <td class="num"><strong>{{ row.galat_absolut|desimal(2) }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+<div class="examples-grid">
+  <section class="panel panel--flush" aria-labelledby="examples-right-title">
+    <div class="panel__head panel__head--padded">
+      <div>
+        <p class="eyebrow">Evaluasi kualitatif</p>
+        <h2 class="panel__title" id="examples-right-title">5 contoh benar <span class="muted">(galat terkecil)</span></h2>
+      </div>
+      <span class="tag tag--outline">{{ icon('check', 13) }} Benar</span>
+    </div>
+    {% if contoh_benar %}{{ example_table(contoh_benar, "benar") }}{% else %}<p class="muted panel__pad">Contoh tidak tersedia.</p>{% endif %}
+  </section>
+
+  <section class="panel panel--flush" aria-labelledby="examples-wrong-title">
+    <div class="panel__head panel__head--padded">
+      <div>
+        <p class="eyebrow">Evaluasi kualitatif</p>
+        <h2 class="panel__title" id="examples-wrong-title">5 contoh salah <span class="muted">(galat terbesar)</span></h2>
+      </div>
+      <span class="tag tag--accent">{{ icon('alert', 13) }} Salah</span>
+    </div>
+    {% if contoh_salah %}{{ example_table(contoh_salah, "salah") }}{% else %}<p class="muted panel__pad">Contoh tidak tersedia.</p>{% endif %}
+  </section>
+</div>
+<p class="panel__note panel__note--outside">{{ icon('info', 15) }} “Benar” dan “salah” di sini adalah label relatif: lima contoh dengan galat absolut terkecil dan lima dengan galat absolut terbesar pada data uji. Selisih = prediksi − aktual (hari).</p>
+
+<section class="panel method-panel" aria-labelledby="method-title">
+  <div class="panel__head">
+    <div>
+      <p class="eyebrow">Metodologi &amp; batasan</p>
+      <h2 class="panel__title" id="method-title">Cara angka ini dihitung</h2>
+    </div>
+  </div>
+  <div class="method-grid">
+    <ul class="bullet-list" role="list">
+      <li><strong>Data sintetis deterministik:</strong> {{ m.n_rows|angka }} baris, seed {{ m.random_state }}, dibangkitkan oleh generator internal dengan skenario stok tersedia, back-order gudang, pasokan pabrik Jepang, musim, antrean, dan noise acak.</li>
+      <li><strong>Split 80:20:</strong> {{ m.n_train|angka }} baris latih dan {{ m.n_test|angka }} baris uji dengan <code>train_test_split(random_state={{ m.random_state }})</code>.</li>
+      <li><strong>Baseline adil:</strong> median <code>hari</code> per sumber pasokan dihitung hanya dari data latih, lalu dipakai memprediksi data uji.</li>
+      <li><strong>Target:</strong> MAE model minimal 15% lebih rendah dari baseline. Hasil saat ini: <strong>{{ m.mae_improvement_pct|persen }}</strong> ({{ "tercapai" if m.target_mae_15_persen else "belum tercapai" }}).</li>
+      <li><strong>Rentang ETA:</strong> persentil 10–90 dari prediksi seluruh pohon (<code>estimators_</code>) setelah preprocessor yang sama, dibatasi minimal 1 hari dan selalu memuat nilai tengah.</li>
+      <li><strong>Fallback:</strong> jika artefak hilang/rusak, estimasi memakai median per sumber dan dilabeli <strong>“bukan prediksi AI”</strong> tanpa rentang.</li>
+      <li><strong>Latih ulang:</strong> tombol di halaman ini menjalankan ulang pelatihan dengan seed yang sama dan menulis ulang <code>metrics.json</code> secara deterministik.</li>
+    </ul>
+    <div>
+      <div class="notice notice--info" role="note">
+        {{ icon('alert', 18) }}
+        <p><strong>Batasan akademik:</strong> data sintetis hanya membuktikan pipeline berjalan dan model menangkap pola buatan. Angka MAE bukan bukti akurasi pada pengiriman suku cadang nyata. Untuk produksi, model harus dilatih ulang dengan data historis nyata yang sudah dibersihkan.</p>
+      </div>
+      <p class="panel__note">{{ icon('info', 15) }} Artefak model (<code>eta_model.joblib</code>, <code>metrics.json</code>, <code>synthetic_orders.csv</code>) tidak di-commit ke Git dan dibuat ulang dengan <code>python -m app.ml.train</code> atau otomatis saat aplikasi pertama kali berjalan.</p>
+    </div>
+  </div>
+</section>
+
+<section class="panel retrain-panel" aria-labelledby="retrain-title">
+  <div>
+    <p class="eyebrow">Pelatihan ulang</p>
+    <h2 class="panel__title" id="retrain-title">Latih ulang model sekarang</h2>
+    <p>Pelatihan memakai 2.000 baris sintetis dengan seed {{ m.random_state }}, membagi data 80:20, mengevaluasi baseline, lalu menulis ulang artefak dan memuatnya kembali ke layanan prediksi. Proses biasanya selesai dalam beberapa detik.</p>
+  </div>
+  <form method="post" action="/admin/model/latih-ulang" data-submit-form>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn--primary btn--lg" data-submit-label="Melatih model…">{{ icon('refresh', 18) }} Latih Ulang Model</button>
+  </form>
+</section>
+{% else %}
+<div class="empty-state empty-state--panel">
+  <span class="empty-state__icon">{{ icon('cpu', 28) }}</span>
+  <h2 class="empty-state__title">Metrik model belum tersedia</h2>
+  <p class="empty-state__text">Berkas <code>metrics.json</code> belum ada atau rusak. Sementara itu sistem memakai fallback median per sumber pasokan dan melabeli hasilnya “bukan prediksi AI”. Jalankan <code>python -m app.ml.train</code> atau latih ulang dari tombol di bawah.</p>
+  <form method="post" action="/admin/model/latih-ulang" data-submit-form>
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn--primary btn--lg" data-submit-label="Melatih model…">{{ icon('refresh', 18) }} Latih Ulang Model Sekarang</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

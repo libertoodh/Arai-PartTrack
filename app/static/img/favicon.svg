@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Arai PartTrack">
+  <rect width="64" height="64" rx="4" fill="#161513"/>
+  <path d="M12 46 26 16h7l14 30h-8l-2.6-6H25.4L22.8 46H12Zm16.2-12.4h6.4l-3.2-7.6-3.2 7.6Z" fill="#F4F0E6"/>
+  <rect x="40" y="38" width="14" height="8" fill="#C8102E"/>
+  <path d="M10 52h44" stroke="#F4F0E6" stroke-width="2"/>
+</svg>

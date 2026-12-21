@@ -1,0 +1,107 @@
+{% extends "app_base.html" %}
+{% from "_macros.html" import icon, eta_board, field_error %}
+{% block title %}Buat Pesanan · {{ app_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div class="page-head__text">
+    <p class="eyebrow">Buat pesanan <span class="eyebrow__sep">/</span> Estimasi ETA</p>
+    <h1 class="page-title">Susun pesanan &amp; lihat ETA.</h1>
+    <p class="page-lead">Pilih part dan jumlah. Papan ETA dihitung ulang otomatis sesuai kondisi stok dan antrean saat ini.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/katalog">{{ icon('arrow-left', 18) }} Kembali ke Katalog</a>
+  </div>
+</header>
+
+<div class="order-layout">
+  <section class="panel order-form-panel" aria-labelledby="order-form-title">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Formulir pesanan</p>
+        <h2 class="panel__title" id="order-form-title">Detail pesanan</h2>
+      </div>
+      <span class="mono-label">{{ today_label }}</span>
+    </div>
+
+    {% if error_message %}
+    <div class="alert alert--error" role="alert">
+      <span class="alert__icon" aria-hidden="true">{{ icon('alert', 18) }}</span>
+      <p class="alert__body">{{ error_message }}</p>
+    </div>
+    {% endif %}
+
+    <form method="post" action="/pesanan/baru" class="form" data-order-form data-estimate-url="{{ estimasi_url }}" data-csrf="{{ csrf_token }}" data-parts="{{ parts_json|tojson|forceescape }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+
+      <div class="field {{ 'has-error' if errors.get('part_id') }}">
+        <label class="field__label" for="part_id">Part <span class="field__req" aria-hidden="true">*</span></label>
+        <select class="select" id="part_id" name="part_id" required data-part-select aria-describedby="part_id-hint{{ ' err-part_id' if errors.get('part_id') }}" {% if errors.get('part_id') %}aria-invalid="true"{% endif %}>
+          <option value="">— Pilih part —</option>
+          {% for model_name, group in parts|groupby("model_helm") %}
+          <optgroup label="{{ model_name }}">
+            {% for part in group %}
+            <option value="{{ part.id }}" {{ 'selected' if selected_part and part.id == selected_part.id }}>{{ part.kategori }} — {{ part.nama }} (stok {{ part.stok_distributor }})</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+        <p class="field__hint" id="part_id-hint">Pilih model, kategori, lalu part yang tersedia. Stok 0 tetap bisa dipesan sebagai back-order.</p>
+        {{ field_error(errors, "part_id") }}
+      </div>
+
+      <div class="form-row">
+        <div class="field {{ 'has-error' if errors.get('qty') }}">
+          <label class="field__label" for="qty">Jumlah <span class="field__req" aria-hidden="true">*</span></label>
+          <input class="input" id="qty" name="qty" type="number" min="1" max="10" step="1" value="{{ qty }}" required inputmode="numeric" data-qty-input aria-describedby="qty-hint{{ ' err-qty' if errors.get('qty') }}" {% if errors.get('qty') %}aria-invalid="true"{% endif %}>
+          <p class="field__hint" id="qty-hint">Bilangan bulat 1–10 unit. Di atas stok distributor, pesanan menjadi back-order.</p>
+          {{ field_error(errors, "qty") }}
+        </div>
+        <div class="field {{ 'has-error' if errors.get('nama_pelanggan') }}">
+          <label class="field__label" for="nama_pelanggan">Nama panggilan pelanggan <span class="field__optional">(opsional)</span></label>
+          <input class="input" id="nama_pelanggan" name="nama_pelanggan" type="text" value="{{ nama_pelanggan }}" maxlength="40" autocomplete="off" placeholder="Mis. Rizky" aria-describedby="nama-hint{{ ' err-nama_pelanggan' if errors.get('nama_pelanggan') }}" {% if errors.get('nama_pelanggan') %}aria-invalid="true"{% endif %}>
+          <p class="field__hint" id="nama-hint">Hanya untuk pengingat internal dealer (maks. 40 karakter). Jangan isi nama lengkap, nomor telepon, atau alamat.</p>
+          {{ field_error(errors, "nama_pelanggan") }}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary btn--lg" data-submit-label="Menyimpan pesanan…">{{ icon('check', 18) }} Buat Pesanan</button>
+        <a class="btn btn--ghost btn--lg" href="/katalog">Batal</a>
+      </div>
+      <p class="form-note">{{ icon('info', 15) }} Pesanan tersimpan dengan status <strong>Diterima</strong>, ETA, dan kode lacak acak <code>ART-XXXXXXXX</code>. Tanpa pembayaran di sistem ini.</p>
+    </form>
+  </section>
+
+  <aside class="order-eta" aria-labelledby="eta-preview-title">
+    <h2 class="sr-only" id="eta-preview-title">Estimasi ETA</h2>
+    <div data-eta-region>
+      {% if prediction %}
+        {{ eta_board(prediction.eta_hari, prediction.eta_min, prediction.eta_max, prediction.eta_tanggal, prediction.sumber_pasokan, prediction.is_backorder, prediction.label, prediction.is_fallback, "lg", prediction.eta_metode) }}
+      {% else %}
+        {{ eta_board(none, none, none, none, none, false, "Menunggu pilihan", false, "lg", "—") }}
+      {% endif %}
+    </div>
+    <p class="estimate-status" data-estimate-status aria-live="polite"></p>
+    <div class="alert alert--error" data-estimate-error role="alert" hidden>
+      <span class="alert__icon" aria-hidden="true">{{ icon('alert', 18) }}</span>
+      <p class="alert__body" data-estimate-error-text>Estimasi tidak dapat dimuat. Periksa koneksi Anda lalu coba lagi.</p>
+      <button type="button" class="btn btn--ghost btn--sm" data-estimate-retry>{{ icon('refresh', 16) }} Coba lagi</button>
+    </div>
+
+    <div class="panel eta-context">
+      <h3 class="panel__title panel__title--sm">Konteks prediksi</h3>
+      <dl class="mini-facts">
+        <div><dt>Antrean part saat ini</dt><dd><span data-estimate-queue>{{ antrean if antrean is not none else "—" }}</span> pesanan aktif</dd></div>
+        <div><dt>Stok distributor</dt><dd><span data-estimate-stock>{{ selected_part.stok_distributor if selected_part else "—" }}</span> unit</dd></div>
+        <div><dt>Label hasil</dt><dd data-estimate-label>{{ prediction.label if prediction else "—" }}</dd></div>
+      </dl>
+      <ul class="bullet-list" role="list">
+        <li>Stok cukup → sumber efektif <strong>Gudang Distributor</strong>, bukan back-order.</li>
+        <li>Stok kurang → sumber mengikuti sumber pasokan part dan ditandai <strong>back-order</strong>.</li>
+        <li>Fitur model: kategori, model helm, sumber pasokan, jumlah, stok, antrean, dan bulan.</li>
+        <li>Rentang ETA = persentil 10–90 prediksi pohon-pohon Random Forest.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

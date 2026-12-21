@@ -1,0 +1,22 @@
+{% extends "public_base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ error_title }} · {{ app_name }}{% endblock %}
+{% block content %}
+<section class="error-section" aria-labelledby="error-title">
+  <div class="container error-wrap">
+    <p class="eyebrow">Kode kesalahan <span class="eyebrow__sep">/</span> {{ error_code }}</p>
+    <p class="error-code" aria-hidden="true">{{ error_code }}</p>
+    <h1 class="page-display" id="error-title">{{ error_title }}</h1>
+    <p class="error-message">{{ error_message }}</p>
+    <div class="error-actions">
+      <a class="btn btn--primary btn--lg" href="/">{{ icon('arrow-left', 18) }} Kembali ke Beranda</a>
+      {% if current_user %}
+      <a class="btn btn--ghost btn--lg" href="{{ dashboard_url }}">{{ icon('chart', 18) }} Buka Dashboard</a>
+      {% else %}
+      <a class="btn btn--ghost btn--lg" href="/lacak">{{ icon('search', 18) }} Lacak Pesanan</a>
+      {% endif %}
+    </div>
+    <p class="error-hint">{{ icon('shield', 15) }} Halaman ini tidak menampilkan detail teknis atau stack trace. Bila masalah berlanjut, muat ulang halaman atau hubungi admin distributor dengan menyebut kode {{ error_code }}.</p>
+  </div>
+</section>
+{% endblock %}
