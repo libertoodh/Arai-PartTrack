@@ -162,7 +162,8 @@ def test_css_design_tokens_and_reduced_motion_present():
     assert ".donut" in css and ".gauge" in css
     assert "focus-visible" in css
     # Palet Pit-Wall: satu aksen merah, tanpa gradien ungu/biru.
-    assert "#c2102c" in css.lower()
+    assert "--accent:" in css
+    assert "#d1132f" in css.lower()
     low = css.lower()
     assert "linear-gradient" not in low or "purple" not in low
     assert "purple" not in low and "#8b5cf6" not in low

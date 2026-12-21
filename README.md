@@ -85,11 +85,12 @@ Target PRD (MAE model minimal 15% lebih rendah dari baseline) tercapai. Angka in
 
 ## Tampilan & UX
 
-Desain memakai arah **Pit-Wall Technical Dossier** yang dirapikan menjadi shell dashboard SaaS modern:
+Desain memakai identitas **Pit-Wall** (merah balap, tinta gelap, kertas hangat) yang diwujudkan ulang sebagai antarmuka SaaS modern:
 
-- Palet kertas ivory (`--paper`), tinta gelap (`--ink`), satu aksen merah balap (`--accent #c2102c`), font lokal Barlow Condensed / IBM Plex Sans / IBM Plex Mono.
-- Sidebar gelap berikon dengan penanda halaman aktif; pada layar ≤ 1180 px menjadi drawer `<dialog>` native (tombol **Menu**, tombol tutup, Escape, fokus kembali ke pembuka).
-- Kartu KPI, panel, filter bar berbasis grid, tabel yang dapat digulir horizontal di dalam `.table-wrap`, donut status SVG, gauge, bar perbandingan MAE, dan daftar notifikasi ringkas dengan teks pendamping warna.
+- Palet: latar kertas hangat (`--paper`), permukaan putih, tinta gelap (`--ink`), satu aksen merah balap (`--accent #d1132f`), dan font lokal IBM Plex Sans / IBM Plex Mono / Barlow Condensed.
+- Hero publik gelap dengan sorotan merah, kartu kaca-etched di sidebar, tipografi sans modern ber-hierarki jelas, kartu KPI berwarna dengan kartu unggulan gelap, dan tombol gradien merah.
+- Sidebar gelap berikon dengan pill aktif; pada layar ≤ 1180 px menjadi drawer `<dialog>` native (tombol **Menu**, tombol tutup, Escape, fokus kembali ke pembuka).
+- Panel, filter bar, tabel yang dapat digulir horizontal di dalam `.table-wrap`, donut status SVG, gauge, bar perbandingan MAE, dan daftar notifikasi ringkas dengan teks pendamping warna.
 - State kosong/loading/error+retry/sukses; dialog konfirmasi native menyebut nama part/pesanan dan memfokuskan opsi **Batal**.
 - Target sentuh ≥ 44 px, `focus-visible`, `prefers-reduced-motion`, tanpa overflow horizontal halaman pada lebar 390 px.
 
