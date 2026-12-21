@@ -31,3 +31,6 @@ app/ml/artifacts/*
 Thumbs.db
 .idea/
 .vscode/
+
+.vercel
+.env*
