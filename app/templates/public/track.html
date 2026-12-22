@@ -7,9 +7,9 @@
 <section class="track-hero">
   <div class="container track-hero__inner">
     <div>
-      <p class="eyebrow">Lacak publik <span class="eyebrow__sep">/</span> Tanpa data pribadi</p>
+      <p class="eyebrow">Lacak publik</p>
       <h1 class="page-display">Lacak pesanan Anda.</h1>
-      <p class="track-hero__lead">Masukkan kode lacak <code>ART-XXXXXXXX</code> dari bukti pesanan. Kami hanya menampilkan status, ETA, dan riwayat status — tanpa nama pelanggan, dealer, email, atau catatan internal.</p>
+      <p class="track-hero__lead">Masukkan kode lacak <code>ART-XXXXXXXX</code> dari bukti pesanan untuk melihat status dan estimasi waktu tiba.</p>
     </div>
     <div class="track-card">
       <form method="post" action="/lacak" class="form" novalidate>
@@ -17,7 +17,7 @@
         <div class="field">
           <label class="field__label" for="kode">Kode lacak</label>
           <input class="input input--mono input--uppercase" id="kode" name="kode" type="text" value="{{ kode_input }}" maxlength="32" placeholder="ART-XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="kode-hint">
-          <p class="field__hint" id="kode-hint">8 karakter huruf/angka setelah <code>ART-</code>, tanpa huruf I, O, dan angka 0, 1. Spasi dan huruf kecil disesuaikan otomatis.</p>
+          <p class="field__hint" id="kode-hint">8 karakter setelah <code>ART-</code>.</p>
         </div>
         <button type="submit" class="btn btn--primary btn--lg btn--block">{{ icon('search', 18) }} Lacak Pesanan</button>
       </form>
@@ -94,7 +94,6 @@
           <div><dt>Item</dt><dd>{{ order.part.nama }} <span class="muted">· {{ order.qty_total }} unit</span></dd></div>
           {% endif %}
         </dl>
-        <p class="panel__note">{{ icon('shield', 15) }} Data pribadi seperti nama pelanggan, nama dealer, email, dan catatan internal tidak ditampilkan pada halaman lacak publik.</p>
       </div>
     </div>
 
@@ -110,17 +109,17 @@
       <article class="info-card">
         <span class="info-card__icon">{{ icon('search', 22) }}</span>
         <h2 class="info-card__title">Di mana kode lacak saya?</h2>
-        <p>Kode lacak berformat <code>ART-XXXXXXXX</code> dan tercantum pada konfirmasi pesanan dari dealer. Kode dibuat acak dengan pustaka <code>secrets</code>, sehingga tidak dapat ditebak.</p>
+        <p>Kode lacak berformat <code>ART-XXXXXXXX</code> dan tercantum pada konfirmasi pesanan dari dealer.</p>
       </article>
       <article class="info-card">
         <span class="info-card__icon">{{ icon('shield', 22) }}</span>
         <h2 class="info-card__title">Apa yang ditampilkan?</h2>
-        <p>Hanya status pesanan, estimasi waktu tiba, item yang dipesan, dan riwayat perubahan status. Nama pelanggan, dealer, email, dan catatan internal tidak pernah ditampilkan.</p>
+        <p>Status pesanan, estimasi waktu tiba, item yang dipesan, dan riwayat perubahan status.</p>
       </article>
       <article class="info-card">
         <span class="info-card__icon">{{ icon('clock', 22) }}</span>
         <h2 class="info-card__title">Mengapa ada batas percobaan?</h2>
-        <p>Untuk mencegah penebakan kode secara massal, percobaan lacak dari satu jaringan dibatasi per jendela waktu. Jika terkena batas, tunggu sebentar lalu coba lagi.</p>
+        <p>Untuk mencegah penebakan kode secara massal. Jika terkena batas, tunggu sebentar lalu coba lagi.</p>
       </article>
     </div>
     {% endif %}

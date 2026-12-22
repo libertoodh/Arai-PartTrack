@@ -108,7 +108,7 @@
         <div><dt>Tiba aktual</dt><dd>{{ order.tgl_tiba|waktu if order.tgl_tiba else "Belum tiba" }}</dd></div>
         <div><dt>ETA diperbarui</dt><dd>{{ order.eta_diperbarui|waktu if order.eta_diperbarui else "Belum pernah" }}</dd></div>
       </dl>
-      <p class="panel__note">{{ icon('shield', 15) }} Sistem hanya menyimpan nama panggilan pelanggan; tidak ada nomor telepon, alamat, atau data pembayaran.</p>
+
     </section>
 
     <section class="panel" aria-labelledby="snapshot-title">

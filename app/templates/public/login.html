@@ -5,14 +5,13 @@
 <section class="login-section">
   <div class="container login-grid">
     <aside class="login-aside" aria-label="Informasi akses">
-      <p class="eyebrow eyebrow--light">Pit-Wall Access <span class="eyebrow__sep">/</span> 01</p>
+      <p class="eyebrow eyebrow--light">Portal Akses</p>
       <p class="login-aside__display">PADDOCK<br><span>ACCESS.</span></p>
       <p class="login-aside__lead">Satu pintu masuk untuk dua peran. Dealer memesan dan memantau; admin distributor mengelola part, status, laporan, dan model.</p>
       <ul class="login-aside__list" role="list">
         <li><span class="login-aside__num">A</span><div><strong>Dealer</strong><p>Katalog, estimasi ETA, buat pesanan, notifikasi, dan pembatalan sebelum dikirim.</p></div></li>
-        <li><span class="login-aside__num">B</span><div><strong>Admin distributor</strong><p>CRUD part, pembaruan status, laporan CSV, evaluasi model, dan latih ulang.</p></div></li>
+        <li><span class="login-aside__num">B</span><div><strong>Admin distributor</strong><p>Kelola part, pembaruan status, laporan CSV, evaluasi model, dan latih ulang.</p></div></li>
       </ul>
-      <p class="login-aside__fine">{{ icon('shield', 15) }} Password disimpan sebagai hash PBKDF2-HMAC-SHA256 dengan salt acak. Jangan gunakan password pribadi pada akun demo.</p>
     </aside>
 
     <div class="login-main">
@@ -52,9 +51,7 @@
         <section class="demo-box" aria-labelledby="demo-title">
           <div class="demo-box__head">
             <h2 class="demo-box__title" id="demo-title">Akun demo</h2>
-            <span class="tag tag--outline">Data dummy</span>
           </div>
-          <p class="demo-box__hint">Pilih akun untuk mengisi formulir secara otomatis, atau salin kredensialnya secara manual.</p>
           <ul class="demo-list" role="list">
             {% for account in accounts %}
             <li class="demo-account">
@@ -67,7 +64,6 @@
             </li>
             {% endfor %}
           </ul>
-          <p class="fineprint">Akun demo hanya untuk penilaian proyek. Jangan dipakai di lingkungan produksi dengan data nyata.</p>
         </section>
         {% endif %}
       </div>

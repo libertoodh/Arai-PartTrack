@@ -1,14 +1,14 @@
 {% extends "public_base.html" %}
 {% from "_macros.html" import icon, eta_board %}
 {% block title %}Arai PartTrack — Pesan Suku Cadang Helm, ETA Terukur{% endblock %}
-{% block meta_description %}Arai PartTrack membantu dealer memesan suku cadang helm Arai, melihat estimasi ETA berbasis Random Forest, dan melacak status pesanan. Proyek kuliah, bukan situs resmi Arai.{% endblock %}
+{% block meta_description %}Arai PartTrack membantu dealer memesan suku cadang helm Arai, melihat estimasi ETA, dan melacak status pesanan.{% endblock %}
 {% block content %}
 
   {# ============================== HERO ============================== #}
   <section class="hero" aria-labelledby="hero-title">
     <div class="container hero__grid">
       <div class="hero__copy">
-        <p class="eyebrow">Pit-Wall Dossier <span class="eyebrow__sep">/</span> No. 01</p>
+        <p class="eyebrow">Sistem Suku Cadang Helm <span class="eyebrow__sep">/</span> Arai PartTrack</p>
         <h1 class="display" id="hero-title">
           Suku cadang tepat.<br>
           <span class="display__accent">ETA terukur.</span>
@@ -24,7 +24,7 @@
         </div>
         <dl class="hero__stats" aria-label="Ringkasan sistem">
           <div><dt>Model helm</dt><dd>06</dd></div>
-          <div><dt>Part dummy</dt><dd>24</dd></div>
+          <div><dt>Suku cadang</dt><dd>24</dd></div>
           <div><dt>Data latih</dt><dd>2.000</dd></div>
           <div><dt>Target MAE</dt><dd>&minus;15%</dd></div>
         </dl>
@@ -38,7 +38,7 @@
           <div class="hero__board">
             {{ eta_board(14, 9, 19, sample_eta_tanggal, "Gudang Distributor", false, "Contoh tampilan", false, "lg", "Random Forest") }}
           </div>
-          <p class="hero__caption">Ilustrasi tampilan Papan ETA — bukan prediksi aktual pesanan Anda.</p>
+          <p class="hero__caption">Contoh tampilan Papan ETA.</p>
         </div>
       </div>
     </div>
@@ -84,7 +84,7 @@
           <p class="eyebrow">Katalog model <span class="eyebrow__sep">/</span> Helm Arai</p>
           <h2 class="section__title" id="helm-title">Enam model, satu sistem suku cadang.</h2>
         </div>
-        <p class="section__intro">Setiap model memiliki empat kategori part: Visor, Cheek Pad, Interior Liner, dan Mekanisme Visor. Foto produk untuk keperluan akademik non-komersial.</p>
+        <p class="section__intro">Setiap model memiliki empat kategori part: Visor, Cheek Pad, Interior Liner, dan Mekanisme Visor.</p>
       </header>
       <ul class="helmet-grid" role="list">
         {% for model in helmet_models %}
@@ -121,7 +121,6 @@
           <li>{{ icon('check', 16) }} Target: MAE model minimal 15% lebih rendah dari baseline.</li>
           <li>{{ icon('check', 16) }} Jika artefak gagal dimuat, sistem memakai median per sumber dan melabelinya <strong>“bukan prediksi AI”</strong>.</li>
         </ul>
-        <p class="model-teaser__caveat">{{ icon('alert', 16) }} Data sintetis hanya membuktikan pipeline berjalan dan model menangkap pola buatan — bukan klaim akurasi di dunia nyata.</p>
       </div>
       <div class="metric-panel" aria-label="Ringkasan evaluasi model">
         {% if metrics and metrics.mae_model is defined and metrics.mae_baseline %}

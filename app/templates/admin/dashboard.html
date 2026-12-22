@@ -124,7 +124,7 @@
         <div><dt>Turun</dt><dd class="metric-big">{{ model_metrics.mae_improvement_pct|persen }}</dd></div>
         <div><dt>Galat ≤ 5 hari</dt><dd class="metric-big">{{ model_metrics.within5_model_pct|persen }}</dd></div>
       </dl>
-      <p class="panel__note">{{ icon('info', 15) }} Target MAE turun minimal 15%: <strong>{{ "tercapai" if model_metrics.target_mae_15_persen else "belum tercapai" }}</strong>. Data sintetis — bukan klaim akurasi dunia nyata.</p>
+      <p class="panel__note">{{ icon('info', 15) }} Target MAE turun minimal 15%: <strong>{{ "tercapai" if model_metrics.target_mae_15_persen else "belum tercapai" }}</strong>.</p>
       {% else %}
       <p class="muted">Metrik model belum tersedia. Latih ulang model dari halaman Model AI.</p>
       {% endif %}

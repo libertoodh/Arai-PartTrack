@@ -91,7 +91,6 @@
         <div class="metric-bar__track"><span class="metric-bar__fill" style="width: {{ m.within5_baseline_pct|round(1) }}%"></span></div>
       </div>
     </div>
-    <p class="panel__note">{{ icon('alert', 15) }} Data sintetis hanya membuktikan pipeline berjalan dan model menangkap pola buatan; angka ini bukan klaim akurasi di dunia nyata.</p>
   </section>
 
   <section class="panel" aria-labelledby="config-title">
@@ -115,7 +114,7 @@
       <div><dt>Dilatih pada</dt><dd>{{ m.trained_at|iso_waktu }}</dd></div>
       <div><dt>Durasi latih</dt><dd class="num">{{ m.durasi_latih_detik|desimal(2) }} detik</dd></div>
     </dl>
-    <p class="panel__note">{{ icon('info', 15) }} Baseline dihitung <strong>hanya dari data latih</strong> (median <code>hari</code> per sumber pasokan). Fitur model: kategori, model helm, sumber pasokan, qty, stok, antrean, bulan.</p>
+    <p class="panel__note">{{ icon('info', 15) }} Baseline: median <code>hari</code> per sumber pasokan dari data latih. Fitur: kategori, model helm, sumber pasokan, qty, stok, antrean, bulan.</p>
   </section>
 </div>
 
@@ -211,7 +210,7 @@
     {% if contoh_salah %}{{ example_table(contoh_salah, "salah") }}{% else %}<p class="muted panel__pad">Contoh tidak tersedia.</p>{% endif %}
   </section>
 </div>
-<p class="panel__note panel__note--outside">{{ icon('info', 15) }} “Benar” dan “salah” di sini adalah label relatif: lima contoh dengan galat absolut terkecil dan lima dengan galat absolut terbesar pada data uji. Selisih = prediksi − aktual (hari).</p>
+<p class="panel__note panel__note--outside">{{ icon('info', 15) }} Lima contoh dengan galat absolut terkecil dan lima dengan galat absolut terbesar pada data uji. Selisih = prediksi − aktual (hari).</p>
 
 <section class="panel method-panel" aria-labelledby="method-title">
   <div class="panel__head">
@@ -230,13 +229,6 @@
       <li><strong>Fallback:</strong> jika artefak hilang/rusak, estimasi memakai median per sumber dan dilabeli <strong>“bukan prediksi AI”</strong> tanpa rentang.</li>
       <li><strong>Latih ulang:</strong> tombol di halaman ini menjalankan ulang pelatihan dengan seed yang sama dan menulis ulang <code>metrics.json</code> secara deterministik.</li>
     </ul>
-    <div>
-      <div class="notice notice--info" role="note">
-        {{ icon('alert', 18) }}
-        <p><strong>Batasan akademik:</strong> data sintetis hanya membuktikan pipeline berjalan dan model menangkap pola buatan. Angka MAE bukan bukti akurasi pada pengiriman suku cadang nyata. Untuk produksi, model harus dilatih ulang dengan data historis nyata yang sudah dibersihkan.</p>
-      </div>
-      <p class="panel__note">{{ icon('info', 15) }} Artefak model (<code>eta_model.joblib</code>, <code>metrics.json</code>, <code>synthetic_orders.csv</code>) tidak di-commit ke Git dan dibuat ulang dengan <code>python -m app.ml.train</code> atau otomatis saat aplikasi pertama kali berjalan.</p>
-    </div>
   </div>
 </section>
 
@@ -244,7 +236,7 @@
   <div>
     <p class="eyebrow">Pelatihan ulang</p>
     <h2 class="panel__title" id="retrain-title">Latih ulang model sekarang</h2>
-    <p>Pelatihan memakai 2.000 baris sintetis dengan seed {{ m.random_state }}, membagi data 80:20, mengevaluasi baseline, lalu menulis ulang artefak dan memuatnya kembali ke layanan prediksi. Proses biasanya selesai dalam beberapa detik.</p>
+    <p>Pelatihan memakai 2.000 baris sintetis dengan seed {{ m.random_state }}, membagi data 80:20, mengevaluasi baseline, lalu menulis ulang artefak dan memuatnya kembali ke layanan prediksi.</p>
   </div>
   <form method="post" action="/admin/model/latih-ulang" data-submit-form>
     <input type="hidden" name="_csrf" value="{{ csrf_token }}">

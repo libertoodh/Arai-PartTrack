@@ -49,7 +49,7 @@
             <div class="field">
               <label class="field__label" for="catatan">Catatan perubahan <span class="field__optional">(opsional)</span></label>
               <textarea class="textarea" id="catatan" name="catatan" rows="2" maxlength="{{ max_note }}" placeholder="Mis. Paket diserahkan ke kurir, resi internal 123." aria-describedby="catatan-hint"></textarea>
-              <p class="field__hint" id="catatan-hint">Maksimal {{ max_note }} karakter. Jika kosong, sistem memakai catatan bawaan. Catatan internal tidak tampil di halaman lacak publik.</p>
+              <p class="field__hint" id="catatan-hint">Maksimal {{ max_note }} karakter. Tidak tampil di halaman lacak publik.</p>
             </div>
             <button type="submit" class="btn btn--primary" data-submit-label="Menyimpan status…">{{ icon('check', 18) }} Perbarui Status</button>
           </form>
